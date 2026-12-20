@@ -221,8 +221,8 @@ async function load() {
     if (e.status === 401) { festival = (await api('hello').catch(() => null))?.title ?? festival; return signedOut(); }
     if (S) $('#offline').hidden = false; else main.innerHTML = drawn = '<p class="loading">축제 정보를 불러오지 못했어요. 잠시 뒤 자동으로 다시 시도합니다.</p>';
   }
-  // 500명이 같은 순간에 몰리지 않도록 간격을 조금씩 다르게 한다
-  if (!document.hidden) timer = setTimeout(load, (tab === 'vote' ? 8000 : 15000) * (0.85 + Math.random() * 0.3));
+  // 500명이 같은 순간에 몰리지 않도록 간격을 조금씩 다르게 한다. 무료 사용량(월 100만 요청)을 아끼려고 탭을 옮기거나 앱으로 돌아올 때만 바로 새로 받는다.
+  if (!document.hidden) timer = setTimeout(load, (tab === 'vote' ? 15_000 : 30_000) * (0.85 + Math.random() * 0.3));
 }
 document.addEventListener('visibilitychange', () => (document.hidden ? clearTimeout(timer) : me && load()));
 addEventListener('hashchange', route);

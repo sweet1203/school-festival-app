@@ -24,7 +24,7 @@ async function tick() {
   $('#count').textContent = d.count;
   for (const b of main.querySelectorAll('[data-crowd]')) b.setAttribute('aria-pressed', Number(b.dataset.crowd) === d.crowd);
   const bar = $('.time i'); bar.style.transition = 'none'; bar.style.width = `${d.left / d.window * 100}%`; bar.offsetWidth; bar.style.transition = `width ${d.left}ms linear`; bar.style.width = '0%';
-  timer = setTimeout(tick, Math.min(5000, d.left + 150));
+  timer = setTimeout(tick, Math.min(10_000, d.left + 150));
 }
 main.addEventListener('click', async (e) => {
   const c = e.target.closest('[data-crowd]');

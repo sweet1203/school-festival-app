@@ -3,13 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "start": "node server.js",
     "lan": "HOST=0.0.0.0 node server.js",
     "reset": "node lib/seed.js",
     "reset:empty": "node lib/seed.js --empty",
+    "deploy:files": "node lib/deploy-files.js",
     "test": "node --test"
   },
-  "devDependencies": { "jsqr": "1.4.0", "qrcode-generator": "1.4.4" }
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3"
+  }
 }

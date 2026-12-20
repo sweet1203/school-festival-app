@@ -1,4 +1,6 @@
 // 실제 서버를 따로 띄워 검사한다. 예시 데이터나 운영 데이터는 건드리지 않는다.
+// 보통은 임시 폴더의 내장 Postgres로 돌리고, TEST_DATABASE_URL 을 주면 그 Postgres에 서버 3대를 붙여 배포 환경처럼 검사한다.
+// 주의: TEST_DATABASE_URL 의 festival 자료는 모두 지워진다. 이름에 test 가 들어간 내 컴퓨터의 데이터베이스만 받는다.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,36 +8,44 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'festival-')), PORT = 4199, BASE = `http://127.0.0.1:${PORT}/api/`;
-Object.assign(process.env, { FESTIVAL_SECRET: 'test-only', ADMIN_CODE: '1234567890', DB_FILE: path.join(dir, 't.db'), PORT: String(PORT), HOST: '127.0.0.1' });
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'festival-')), URL_ = process.env.TEST_DATABASE_URL ?? '';
+if (URL_) { const u = new URL(URL_); assert.ok(['localhost', '127.0.0.1'].includes(u.hostname) && u.pathname.includes('test'), '검사용 데이터베이스가 아니에요.'); }
+const ports = URL_ ? [4197, 4198, 4199] : [4199];
+Object.assign(process.env, { FESTIVAL_SECRET: 'test-only', ADMIN_CODE: '1234567890', DB_DIR: path.join(dir, 'pg'), DATABASE_URL: URL_, HOST: '127.0.0.1' });
 const { studentPin, staffCode, boothCode, printCode } = await import('../lib/codes.js');
-let server, admin;
-// 연결 자체가 거절된 경우(요청이 서버에 닿기 전)만 다시 시도한다. Mac의 연결 대기열은 128개라 한순간에 1,500개를 열면 넘친다.
-let retries = 0;
+let servers = [], admin, turn = 0;
+// 서버가 여러 대면 다른 서버에는 최대 2초 늦게 보인다
+const settle = () => (URL_ ? new Promise((r) => setTimeout(r, 2100)) : null);
+// 실제 요청은 동시에 100개까지만 보낸다. Mac의 연결 대기열이 128개라 그 이상은 앱이 아니라 검사 도구가 넘친다.
+let flying = 0; const waiting = [];
 const reach = async (...a) => {
-  for (let i = 0; ; i++) {
-    try { return await fetch(...a); } catch (e) {
-      if (e.cause?.syscall !== 'connect' || i >= 20) throw e;
-      retries++; await new Promise((r) => setTimeout(r, 20 + Math.random() * 80));
-    }
-  }
+  if (flying >= 100) await new Promise((r) => waiting.push(r)); else flying++;
+  try { return await fetch(...a); } finally { waiting.length ? waiting.shift()() : flying--; }
 };
 const call = async (p, body, cookie = '') => {
-  const r = await reach(BASE + p, { headers: { cookie, 'content-type': 'application/json' }, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) });
+  const r = await reach(`http://127.0.0.1:${ports[turn++ % ports.length]}/api/${p}`, { headers: { cookie, 'content-type': 'application/json' }, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) });
   return { status: r.status, data: await r.json(), cookie: (r.headers.getSetCookie()[0] ?? '').split(';')[0] };
 };
 const login = async (id) => (await call('login', { id, pin: studentPin(id, 0), nick: `학생${id}` })).cookie;
 const ids = Array.from({ length: 500 }, (_, i) => String(10101 + i));
 
 before(async () => {
-  server = spawn(process.execPath, ['server.js'], { stdio: 'inherit' });
-  for (let i = 0; i < 50; i++) { try { await call('hello'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+  if (URL_) {
+    const { default: pg } = await import('pg'), c = new pg.Client(URL_);
+    await c.connect();
+    await c.query('drop schema if exists festival cascade');
+    for (let i = 0; i < 2; i++) await c.query(fs.readFileSync('sql/schema.sql', 'utf8')); // 두 번 실행해도 괜찮아야 한다
+    await c.end();
+  }
+  servers = ports.map((p) => spawn(process.execPath, ['server.js'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(p) } }));
+  for (const p of ports) for (let i = 0; i < 100; i++) { try { await fetch(`http://127.0.0.1:${p}/api/hello`); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
   admin = (await call('staff/login', { code: '1234567890' })).cookie;
   assert.equal((await call('admin/students', { text: ids.join('\n') }, admin)).data.added, 500);
   for (const n of [1, 2, 3]) await call('admin/booth', { name: `부스${n}`, short: '부스', place: '1층', zone: 'g1', row: 1, col: n, span: 1 }, admin);
   await call('admin/round', { title: '1조', candidates: '가 | 소개\n나 | 소개' }, admin);
+  await settle();
 });
-after(() => { server.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(async () => { await Promise.all(servers.map((x) => new Promise((r) => { x.on('exit', r); x.kill(); }))); fs.rmSync(dir, { recursive: true, force: true }); });
 
 test('틀린 코드, 로그인 없는 투표, 학생의 관리자 접근을 막는다', async () => {
   assert.equal((await call('login', { id: '10101', pin: '0000' })).status, 401);
@@ -57,6 +67,7 @@ test('스탬프: 지금 코드만 되고, 같은 부스는 한 번만, 다른 �
   assert.equal((await call('stamp', { code: boothCode(3, Date.now(), 3) }, c)).status, 400);
   assert.equal((await call('stamp', { code: printCode(2) }, c)).status, 400);
   await call('admin/settings', { allowPrint: true }, admin);
+  await settle();
   assert.equal((await call('stamp', { code: printCode(2) }, c)).data.added, true);
   assert.deepEqual((await call('state', null, c)).data.me.stamps, [1, 2]);
 });
@@ -64,6 +75,20 @@ test('스탬프: 지금 코드만 되고, 같은 부스는 한 번만, 다른 �
 test('코드를 계속 틀리면 잠시 막힌다', async () => {
   for (let i = 0; i < 5; i++) await call('login', { id: '10103', pin: '0000', nick: '가나' });
   assert.equal((await call('login', { id: '10103', pin: studentPin('10103', 0) })).status, 429);
+});
+
+test('비밀번호를 한꺼번에 100번 찍어도 5번만 확인해 준다', async () => {
+  const rs = await Promise.all(Array.from({ length: 100 }, (_, i) => call('login', { id: '10105', pin: String(1000 + i), nick: '가나' })));
+  assert.equal(rs.filter((r) => r.status === 401).length, 5);
+  assert.equal(rs.filter((r) => r.status === 429).length, 95);
+  await call('admin/unlock', { id: '10105' }, admin);
+  assert.equal((await call('login', { id: '10105', pin: studentPin('10105', 0), nick: '풀린학생' })).status, 200);
+});
+
+test('Vercel 주소 방식(/api/index?path=)도 같은 결과를 준다', async () => {
+  assert.equal((await call('index?path=hello')).status, 200);
+  assert.equal((await call('index?path=admin/pins&prefix=10101', null, admin)).data.length, 1);
+  assert.equal((await call('index?path=toString')).status, 404);
 });
 
 test('코드를 새로 발급하면 예전 로그인과 코드는 못 쓴다', async () => {
@@ -78,6 +103,7 @@ test('부스 담당자는 자기 부스 혼잡도만 바꾼다', async () => {
   const c = (await call('staff/login', { code: staffCode(2) })).cookie;
   assert.equal((await call('staff', null, c)).data.id, 2);
   await call('staff/crowd', { crowd: 2 }, c);
+  await settle();
   assert.deepEqual((await call('state', null, await login('10110'))).data.booths.map((b) => b.crowd), [0, 2, 0]);
   assert.equal((await call('admin', null, c)).status, 401);
 });
@@ -88,7 +114,7 @@ test('500명이 동시에 3번씩 투표해도 1인 1표', async () => {
   await call('admin/round-status', { id: 1, status: 'open' }, admin);
   const t = performance.now();
   const results = await Promise.all(cookies.flatMap((c, i) => [0, 1, 2].map((k) => call('vote', { round: 1, candidate: 1 + (i + k) % 2 }, c))));
-  console.log(`  투표 요청 ${results.length}건 처리: ${Math.round(performance.now() - t)}ms, 연결 재시도 ${retries}회`);
+  console.log(`  투표 요청 ${results.length}건 처리: ${Math.round(performance.now() - t)}ms`);
   assert.equal(results.filter((r) => r.status === 200).length, people.length);
   assert.equal(results.filter((r) => r.status === 409).length, people.length * 2);
   const r = (await call('admin', null, admin)).data.rounds[0];
@@ -104,6 +130,7 @@ test('공개 전에는 득표수가 새지 않고, 마감 후에만 공개된다
   await call('admin/round-status', { id: 1, status: 'closed' }, admin);
   assert.equal((await call('vote', { round: 1, candidate: 1 }, await login('10102'))).status, 409);
   assert.equal((await call('admin/round-reveal', { id: 1 }, admin)).status, 200);
+  await settle();
   assert.ok((await call('state', null, await login('10110'))).data.rounds[0].candidates[0].votes > 0);
   assert.equal((await call('admin/round-status', { id: 1, status: 'open' }, admin)).status, 409);
 });
@@ -124,6 +151,7 @@ test('닉네임: 욕설·우회·중복·사칭을 막고, 재로그인 때는 �
 
 test('행운권: 스탬프를 채운 학생만, 정한 수만큼, 한 사람은 한 번만', async () => {
   await call('admin/settings', { goal: 2 }, admin);
+  await settle();
   for (const draws of [3, 4]) await call('admin/act', { kind: 'raffle', title: '행운권 추첨', ord: draws, draws }, admin);
   const acts = (await call('admin', null, admin)).data.acts.map((a) => a.id);
   const good = ids.slice(20, 28), poor = ids.slice(30, 60);

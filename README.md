@@ -1,12 +1,13 @@
 # 학교 축제 웹앱 (초안)
 
-전교생 500명이 휴대폰으로 쓰는 축제 앱입니다. 지금은 내 컴퓨터에서만 돌아가는 초안입니다. 이 저장소에는 예시 자료만 있고, 실제 학생 정보나 비밀번호는 없습니다.
+전교생 500명이 휴대폰으로 쓰는 축제 앱입니다. 인터넷에 올리는 방법은 [배포안내.md](배포안내.md)에 있습니다. 이 저장소에는 예시 자료만 있고, 실제 학생 정보나 비밀번호는 없습니다.
 
 ## 실행
 
 Node.js 24 이상이 필요합니다. 처음에는 예시 자료를 채운 뒤 실행합니다.
 
 ```bash
+npm install
 npm run reset
 npm start
 ```
@@ -20,7 +21,7 @@ npm start
 접속 코드는 `data/시연계정.txt`에 있습니다. 이 파일과 `.env.local`은 다른 사람에게 보내지 마세요.
 
 - `npm run reset` 예시 데이터로 되돌리기 (**지금까지의 기록이 모두 지워집니다**)
-- `npm run reset:empty` 부스와 공연만 넣고 예시 학생·인원·참가자는 빼기 (마찬가지로 모두 지워집니다)
+- `npm run reset:empty` 부스와 공연만 넣고 예시 학생·인원·참가자는 빼기 (마찬가지로 모두 지워집니다). 두 명령 모두 앱을 끈 상태에서 실행합니다.
 - `npm run lan` 같은 와이파이의 휴대폰에서 열어보기. 이때 앱 안의 카메라는 작동하지 않으므로(https 필요) 코드를 입력하거나 휴대폰 기본 카메라로 QR을 찍습니다.
 - `npm test` 중복투표, 권한, 동시 접속 검사 (예시 데이터와 별도로 실행)
 
@@ -36,11 +37,15 @@ npm start
 
 ## 파일
 
-- `lib/store.js` 데이터베이스. 배포할 때 Supabase로 바꿀 파일은 여기 하나입니다.
+- `sql/schema.sql` 데이터베이스 표와 투표·추첨 처리
+- `lib/db.js` 데이터베이스 연결. `DATABASE_URL`이 있으면 Supabase, 없으면 내 컴퓨터의 `data/pg`
+- `lib/store.js` 데이터 읽고 쓰기
+- `api/index.js`, `vercel.json` Vercel 설정
 - `lib/api.js` 요청 처리와 권한
 - `lib/nickname.js` 닉네임 규칙과 금지어
 - `lib/codes.js` 비밀번호, 부스 코드, 로그인
-- `lib/seed.js` 부스·공연 자료와 예시 학생 채우기
+- `lib/content.js`, `lib/seed.js` 부스·공연 자료와 예시 학생 채우기
+- `lib/deploy-files.js` 배포할 때 붙여 넣을 파일 만들기
 - `content/sample.json` 예시 부스와 공연
 - `public/app.js` 학생 화면 (`ZONES`에 건물 구조가 있습니다)
 - `public/staff.js`, `public/admin.js` 운영 화면

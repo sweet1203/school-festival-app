@@ -1,0 +1,160 @@
+// 실제 서버를 따로 띄워 검사한다. 예시 데이터나 운영 데이터는 건드리지 않는다.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'festival-')), PORT = 4199, BASE = `http://127.0.0.1:${PORT}/api/`;
+Object.assign(process.env, { FESTIVAL_SECRET: 'test-only', ADMIN_CODE: '1234567890', DB_FILE: path.join(dir, 't.db'), PORT: String(PORT), HOST: '127.0.0.1' });
+const { studentPin, staffCode, boothCode, printCode } = await import('../lib/codes.js');
+let server, admin;
+// 연결 자체가 거절된 경우(요청이 서버에 닿기 전)만 다시 시도한다. Mac의 연결 대기열은 128개라 한순간에 1,500개를 열면 넘친다.
+let retries = 0;
+const reach = async (...a) => {
+  for (let i = 0; ; i++) {
+    try { return await fetch(...a); } catch (e) {
+      if (e.cause?.syscall !== 'connect' || i >= 20) throw e;
+      retries++; await new Promise((r) => setTimeout(r, 20 + Math.random() * 80));
+    }
+  }
+};
+const call = async (p, body, cookie = '') => {
+  const r = await reach(BASE + p, { headers: { cookie, 'content-type': 'application/json' }, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) });
+  return { status: r.status, data: await r.json(), cookie: (r.headers.getSetCookie()[0] ?? '').split(';')[0] };
+};
+const login = async (id) => (await call('login', { id, pin: studentPin(id, 0), nick: `학생${id}` })).cookie;
+const ids = Array.from({ length: 500 }, (_, i) => String(10101 + i));
+
+before(async () => {
+  server = spawn(process.execPath, ['server.js'], { stdio: 'inherit' });
+  for (let i = 0; i < 50; i++) { try { await call('hello'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+  admin = (await call('staff/login', { code: '1234567890' })).cookie;
+  assert.equal((await call('admin/students', { text: ids.join('\n') }, admin)).data.added, 500);
+  for (const n of [1, 2, 3]) await call('admin/booth', { name: `부스${n}`, short: '부스', place: '1층', zone: 'g1', row: 1, col: n, span: 1 }, admin);
+  await call('admin/round', { title: '1조', candidates: '가 | 소개\n나 | 소개' }, admin);
+});
+after(() => { server.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+
+test('틀린 코드, 로그인 없는 투표, 학생의 관리자 접근을 막는다', async () => {
+  assert.equal((await call('login', { id: '10101', pin: '0000' })).status, 401);
+  for (const p of ['state', 'staff', 'admin', 'admin/pins', 'admin/nicks']) assert.equal((await call(p)).status, 401, p);
+  assert.deepEqual(Object.keys((await call('hello')).data), ['title']);
+  assert.equal((await call('vote', { round: 1, candidate: 1 })).status, 401);
+  const c = await login('10101');
+  assert.equal((await call('admin', null, c)).status, 401);
+  assert.equal((await call('staff', null, c.replace('fs_student', 'fs_staff'))).status, 401);
+  assert.equal((await call('state', null, `${c}x`)).status, 401);
+});
+
+test('스탬프: 지금 코드만 되고, 같은 부스는 한 번만, 다른 부스 코드는 안 된다', async () => {
+  const c = await login('10102');
+  const code = boothCode(1);
+  assert.equal((await call('stamp', { code: `1.${code}` }, c)).data.added, true);
+  assert.equal((await call('stamp', { code }, c)).data.added, false);
+  assert.equal((await call('stamp', { code: `2.${code}` }, c)).status, 400);
+  assert.equal((await call('stamp', { code: boothCode(3, Date.now(), 3) }, c)).status, 400);
+  assert.equal((await call('stamp', { code: printCode(2) }, c)).status, 400);
+  await call('admin/settings', { allowPrint: true }, admin);
+  assert.equal((await call('stamp', { code: printCode(2) }, c)).data.added, true);
+  assert.deepEqual((await call('state', null, c)).data.me.stamps, [1, 2]);
+});
+
+test('코드를 계속 틀리면 잠시 막힌다', async () => {
+  for (let i = 0; i < 5; i++) await call('login', { id: '10103', pin: '0000', nick: '가나' });
+  assert.equal((await call('login', { id: '10103', pin: studentPin('10103', 0) })).status, 429);
+});
+
+test('코드를 새로 발급하면 예전 로그인과 코드는 못 쓴다', async () => {
+  const c = await login('10104');
+  await call('admin/reissue', { id: '10104' }, admin);
+  assert.equal((await call('state', null, c)).status, 401);
+  assert.equal((await call('login', { id: '10104', pin: studentPin('10104', 0) })).status, 401);
+  assert.equal((await call('login', { id: '10104', pin: studentPin('10104', 1), nick: '새닉네임' })).status, 200);
+});
+
+test('부스 담당자는 자기 부스 혼잡도만 바꾼다', async () => {
+  const c = (await call('staff/login', { code: staffCode(2) })).cookie;
+  assert.equal((await call('staff', null, c)).data.id, 2);
+  await call('staff/crowd', { crowd: 2 }, c);
+  assert.deepEqual((await call('state', null, await login('10110'))).data.booths.map((b) => b.crowd), [0, 2, 0]);
+  assert.equal((await call('admin', null, c)).status, 401);
+});
+
+test('500명이 동시에 3번씩 투표해도 1인 1표', async () => {
+  const people = ids.slice(5), cookies = await Promise.all(people.map(login));
+  assert.equal((await call('vote', { round: 1, candidate: 1 }, cookies[0])).status, 409, '시작 전에는 투표할 수 없다');
+  await call('admin/round-status', { id: 1, status: 'open' }, admin);
+  const t = performance.now();
+  const results = await Promise.all(cookies.flatMap((c, i) => [0, 1, 2].map((k) => call('vote', { round: 1, candidate: 1 + (i + k) % 2 }, c))));
+  console.log(`  투표 요청 ${results.length}건 처리: ${Math.round(performance.now() - t)}ms, 연결 재시도 ${retries}회`);
+  assert.equal(results.filter((r) => r.status === 200).length, people.length);
+  assert.equal(results.filter((r) => r.status === 409).length, people.length * 2);
+  const r = (await call('admin', null, admin)).data.rounds[0];
+  assert.equal(r.turnout, people.length);
+  assert.equal(r.candidates[0].votes + r.candidates[1].votes, people.length);
+  // 다시 로그인(다른 휴대폰)해도 투표할 수 없다
+  assert.equal((await call('vote', { round: 1, candidate: 1 }, await login(people[0]))).status, 409);
+});
+
+test('공개 전에는 득표수가 새지 않고, 마감 후에만 공개된다', async () => {
+  assert.equal((await call('admin/round-reveal', { id: 1 }, admin)).status, 409);
+  assert.ok(!JSON.stringify((await call('state', null, await login('10110'))).data.rounds).includes('votes'));
+  await call('admin/round-status', { id: 1, status: 'closed' }, admin);
+  assert.equal((await call('vote', { round: 1, candidate: 1 }, await login('10102'))).status, 409);
+  assert.equal((await call('admin/round-reveal', { id: 1 }, admin)).status, 200);
+  assert.ok((await call('state', null, await login('10110'))).data.rounds[0].candidates[0].votes > 0);
+  assert.equal((await call('admin/round-status', { id: 1, status: 'open' }, admin)).status, 409);
+});
+
+test('닉네임: 욕설·우회·중복·사칭을 막고, 재로그인 때는 비워도 된다', async () => {
+  await call('admin/students', { text: '20101' }, admin);
+  const id = '20101', pin = studentPin(id, 0), go = (nick) => call('login', { id, pin, nick });
+  for (const bad of ['', '가', '아홉글자는너무길다', '씨발', '시1발', 'ㅅㅂ', '병신이야', 'SHIT', 'sh1t', '멍청이!', '12345', '관리자', '<b>hi</b>']) assert.notEqual((await go(bad)).status, 200, bad);
+  for (const ok of ['떡볶이요정', 'grape', '체육왕1등']) assert.equal((await go(ok)).status, 200, ok);
+  assert.equal((await go('')).data.nick, '체육왕1등');
+  assert.equal((await call('login', { id: '10599', pin: studentPin('10599', 0), nick: '체육왕1등' })).status, 409);
+  const c = (await go('')).cookie;
+  await call('admin/settings', { blocked: '체육왕, 금지어' }, admin);
+  assert.equal((await call('state', null, c)).data.me.nick, null, '새로 금지한 말이 든 닉네임은 지워진다');
+  assert.equal((await call('nick', { nick: '금지어짱' }, c)).status, 400);
+  assert.equal((await call('nick', { nick: '새이름' }, c)).data.nick, '새이름');
+});
+
+test('행운권: 스탬프를 채운 학생만, 정한 수만큼, 한 사람은 한 번만', async () => {
+  await call('admin/settings', { goal: 2 }, admin);
+  for (const draws of [3, 4]) await call('admin/act', { kind: 'raffle', title: '행운권 추첨', ord: draws, draws }, admin);
+  const acts = (await call('admin', null, admin)).data.acts.map((a) => a.id);
+  const good = ids.slice(20, 28), poor = ids.slice(30, 60);
+  for (const id of good) { const c = await login(id); for (const b of [1, 2]) await call('stamp', { code: `${b}.${boothCode(b)}` }, c); }
+  for (const id of poor) await call('stamp', { code: `1.${boothCode(1)}` }, await login(id));
+  const eligible = new Set([...good, '10102']); // 10102 는 앞 검사에서 2개를 모았다
+  assert.equal((await call('admin/draw', { act: acts[0] }, await login(good[0]))).status, 401, '학생은 추첨할 수 없다');
+  const both = await Promise.all([1, 2].map(() => call('admin/draw', { act: acts[0] }, admin)));
+  assert.equal(both[0].data.added + both[1].data.added, 3, '두 번 눌러도 3명만');
+  let w = (await call('admin/absent', { id: both[1].data.winners[0].id }, admin)).data.winners;
+  assert.equal((await call('admin/draw', { act: acts[0] }, admin)).data.added, 1, '자리에 없는 학생 대신 1명');
+  w = (await call('admin/draw', { act: acts[1] }, admin)).data.winners;
+  assert.equal(w.length, 8); assert.equal(new Set(w.map((x) => x.id)).size, 8);
+  assert.ok(w.every((x) => eligible.has(x.id)));
+  const winner = w.find((x) => !x.absent), loser = w.find((x) => x.absent);
+  assert.equal((await call('state', null, await login(winner.id))).data.me.won, true);
+  const seen = await call('state', null, await login(loser.id));
+  assert.equal(seen.data.me.won, false);
+  assert.ok(!JSON.stringify(seen.data.acts).includes('draws'), '추첨 인원은 학생에게 보내지 않는다');
+});
+
+test('500명이 동시에 화면을 열어도 응답한다', async () => {
+  const c = await login('10110'), t = performance.now(), slow = [];
+  const rs = await Promise.all(ids.map(async () => { const s = performance.now(); const r = await call('state', null, c); slow.push(performance.now() - s); return r.status; }));
+  console.log(`  동시 조회 500건: 전체 ${Math.round(performance.now() - t)}ms, 가장 느린 응답 ${Math.round(Math.max(...slow))}ms`);
+  assert.ok(rs.every((s) => s === 200));
+});
+
+test('기록 삭제 뒤에는 학번이 남지 않는다', async () => {
+  assert.equal((await call('admin/wipe', { confirm: '아니오' }, admin)).status, 400);
+  assert.equal((await call('admin/wipe', { confirm: '삭제' }, admin)).status, 200);
+  assert.deepEqual((await call('admin', null, admin)).data.stats, { students: 0, stamps: 0, joined: 0, wins: 0, entrants: 0 });
+  assert.equal((await call('login', { id: '10102', pin: studentPin('10102', 0) })).status, 401);
+});

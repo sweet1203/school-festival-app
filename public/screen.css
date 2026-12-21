@@ -1,7 +1,7 @@
 /* 강당 스크린(16:9)용. --u 는 화면 너비의 1/100 이라 어떤 해상도에서도 같은 비율로 보인다 */
 :root{--hall:#17131c;--hall2:#2b1d2a;--light:#ffd331;--light2:#ffde63;--light-ink:#1d1a26;--curtain:#a81f18;--curtain2:#7d130f;--accent:#d92d24;--u:min(1vw,1.7778vh);--ease:cubic-bezier(.2,.9,.25,1)}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden}
+html{height:100%;overflow:hidden}body{position:fixed;inset:0;overflow:hidden;overflow:clip} /* 화면보다 큰 빛줄기 때문에 화면이 밀리지 않게 */
 body{background:radial-gradient(ellipse at 50% 85%,var(--hall2),var(--hall) 65%);color:#fff;font:500 calc(var(--u)*1.6)/1.35 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere;user-select:none}
 body.still{cursor:none}
 h1,h2,#cast b,#cast strong,.turnout b{font-family:"Black Han Sans","Apple SD Gothic Neo",sans-serif;font-weight:400}

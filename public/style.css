@@ -10,7 +10,8 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;to
 .student main,.top,.offline{max-width:560px;margin-inline:auto}
 .student main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 20px 10px}
-.top strong{font-size:20px}
+.top strong{font-size:20px}.brand{display:flex;align-items:center;gap:10px}.mark{width:34px;height:34px;flex:none;border-radius:50%;object-fit:contain;background:#fff}.mark[hidden]{display:none}.gate .mark{width:76px;height:76px;margin-bottom:14px;box-shadow:0 0 0 4px #fff}
+.logo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.logo img{width:72px;height:72px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff}.logo>span{color:var(--dim)}.logo label.sm{display:inline-flex;align-items:center}
 .chip{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:22px;background:none;font-weight:700}
 .offline{background:var(--c2b);color:var(--c2);padding:10px 20px}.loading{padding:60px 20px;text-align:center;color:var(--dim)}
 .pad{padding:20px 20px 0}

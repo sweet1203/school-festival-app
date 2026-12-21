@@ -32,7 +32,9 @@ function draw() {
     <p>${btn('nicks', '닉네임 전체 보기')}</p></section>
   <section><h2>부스</h2>${D.booths.map((b) => `<div class="item"><div><b>${esc(b.name)}</b><small>${esc(b.place)} / ${b.count}명 / 담당 코드 ${b.staffCode}</small></div>${btn('edit', '수정', `data-kind="booth" data-id="${b.id}"`)}</div>${form('booth', b.id)}`).join('')}<p>${btn('edit', '부스 추가', 'data-kind="booth" data-id="0"')} ${btn('posters', '비상용 QR 인쇄')}</p>${form('booth', 0)}</section>
   <section><h2>기본 설정</h2><form data-form="settings"><div class="grid2">${field('title', '축제 이름', s.title, 'required')}${field('date', '날짜와 장소', s.date, 'placeholder="예: 1월 5일 화요일"')}${field('goal', '추첨에 필요한 스탬프', s.goal, 'type=number min=1 max=99')}</div>${area('notice', '알림', s.notice)}${area('blocked', '닉네임에 추가로 금지할 말 (쉼표로 구분)', s.blocked)}
-    <label class="check"><input type="checkbox" name="allowPrint" ${s.allowPrint === '1' ? 'checked' : ''}>비상용 인쇄 QR 허용 (사진으로 공유될 수 있어 필요할 때만 켜세요)</label><p><button class="btn">저장</button></p></form></section>
+    <label class="check"><input type="checkbox" name="allowPrint" ${s.allowPrint === '1' ? 'checked' : ''}>비상용 인쇄 QR 허용 (사진으로 공유될 수 있어 필요할 때만 켜세요)</label><p><button class="btn">저장</button></p></form>
+    <h3>학교 로고</h3><p>로그인 화면과 학생 화면 위쪽에 보여요. 정사각형에 가까운 그림이 좋아요.</p>
+    <div class="logo">${s.logo ? `<img src="${esc(s.logo)}" alt="지금 로고">` : '<span>로고 없음</span>'}<label class="sm">그림 고르기<input type="file" accept="image/png,image/jpeg,image/webp" data-logo hidden></label>${s.logo ? btn('logo-clear', '로고 지우기') : ''}</div></section>
   <section><h2>학생 등록</h2><form data-form="students">${area('text', '학번 목록 (엑셀에서 학번 칸만 복사해 붙여 넣기)')}<p><button class="btn">등록</button></p></form>
     <h3>비밀번호 4자리</h3><p>리로스쿨에는 학생마다 자기 번호만 보이게 보내 주세요. 전체 목록을 공지에 올리면 다른 학생 번호로 투표할 수 있습니다.</p><p>${btn('csv', '전체 비밀번호 내려받기 (엑셀용)')}</p>
     <form data-form="cards" class="inline"><input name="prefix" inputmode="numeric" aria-label="학년과 반" placeholder="학번 앞자리 (예: 101)" required><button class="btn">카드 인쇄</button></form></section>
@@ -68,6 +70,19 @@ main.addEventListener('submit', async (e) => {
     await api(`admin/${kind}`, f); edit = null; await load(); say('저장했어요.');
   } catch (err) { fail(err); }
 });
+// 로고는 192px 정사각형으로 줄여서 DB에 넣는다
+main.addEventListener('change', async (e) => {
+  const file = e.target.matches('[data-logo]') && e.target.files[0]; if (!file) return;
+  try {
+    const img = new Image(), url = URL.createObjectURL(file);
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('그림을 열 수 없어요.')); img.src = url; });
+    URL.revokeObjectURL(url);
+    const n = 192, c = Object.assign(document.createElement('canvas'), { width: n, height: n }), k = Math.min(n / img.width, n / img.height);
+    c.getContext('2d').drawImage(img, (n - img.width * k) / 2, (n - img.height * k) / 2, img.width * k, img.height * k);
+    let data = c.toDataURL('image/png'); if (data.length > 90_000) data = c.toDataURL('image/webp', 0.9);
+    await api('admin/settings', { logo: data }); await load(); say('로고를 저장했어요. 학생 화면에는 5분 안에 보여요.');
+  } catch (err) { fail(err); }
+});
 main.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-do]'); if (!b) return;
   const { do: act, kind, status } = b.dataset, id = b.dataset.id ?? '';
@@ -92,6 +107,7 @@ main.addEventListener('click', async (e) => {
     if (act === 'delete') { await api(`admin/${kind}-delete`, { id }); edit = null; }
     if (act === 'status') await api('admin/round-status', { id, status });
     if (act === 'reveal') await api('admin/round-reveal', { id });
+    if (act === 'logo-clear') { await api('admin/settings', { logo: '' }); await load(); return say('로고를 지웠어요.'); }
     if (act === 'current') await api('admin/settings', { currentAct: id });
     if (act === 'next') { const at = D.acts.findIndex((a) => a.id === Number(D.settings.currentAct)); if (at === D.acts.length - 1) return say('마지막 순서예요.'); await api('admin/settings', { currentAct: D.acts[at + 1].id }); }
     if (['reissue', 'unlock', 'nick-clear'].includes(act)) {

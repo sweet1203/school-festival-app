@@ -4,13 +4,14 @@ import { $, api, esc, CROWD } from './common.js';
 const ZONES = { g1: { name: '1학년 교실', rooms: [] }, g2: { name: '2학년 교실', rooms: [] }, etc: { name: '그 밖의 장소', rooms: [] } };
 let S = null, me = null, pending = '', festival = '우리학교 축제', tab = 'home', filter = 'all', drawn = '', busy = false, timer = 0;
 const main = $('#main'), sheet = $('#sheet');
+let logo = localStorage.getItem('logo') ?? ''; // 학교 로고. 다음에 열 때 바로 보이도록 휴대폰에 남겨 둔다
 const picks = JSON.parse(localStorage.getItem('picks') || '{}'); // 내가 고른 가면은 이 휴대폰에만 남긴다
 const boothName = (b) => esc(b.name).replace('♥', '♥<wbr>');
 const has = (id) => me?.stamps.includes(id);
 const seal = (b, i = b.id, extra = '') => `<span class="seal ${extra}" style="--r:${[-9, 6, -4, 11, -13, 3][i % 6]}deg"><b>${esc(b.short)}</b></span>`;
 
 /* ── 화면 ── */
-const gate = () => `<section class="field gate"><h1>${esc(festival)}</h1><p>로그인하고 부스 스탬프, 공연 순서, 복면가왕 투표를 시작하세요.</p>
+const gate = () => `<section class="field gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>로그인하고 부스 스탬프, 공연 순서, 복면가왕 투표를 시작하세요.</p>
   <form id="login" class="card"><label for="sid">학번</label><input id="sid" name="id" inputmode="numeric" autocomplete="username" maxlength="8" required>
     <label for="snick">닉네임</label><input id="snick" name="nick" autocomplete="off" maxlength="8" placeholder="2~8자"><small>처음 한 번만 정해요. 다시 로그인할 때는 비워도 됩니다. 욕설은 쓸 수 없어요.</small>
     <label for="spin">비밀번호 4자리</label><input id="spin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" required><small>리로스쿨에서 받은 번호를 입력하세요.</small>
@@ -226,5 +227,15 @@ async function load() {
 }
 document.addEventListener('visibilitychange', () => (document.hidden ? clearTimeout(timer) : me && load()));
 addEventListener('hashchange', route);
+function showLogo() {
+  $('#mark').hidden = !logo; if (logo) $('#mark').src = logo;
+  const g = $('.gate'), img = g?.querySelector('.mark');
+  if (g && logo && !img) g.insertAdjacentHTML('afterbegin', `<img class="mark" src="${esc(logo)}" alt="학교 로고">`); else if (img) { if (logo) img.src = logo; else img.remove(); }
+}
+showLogo();
+fetch('/api/logo').then((r) => r.json()).then((d) => {
+  if (typeof d.logo !== 'string' || d.logo === logo) return;
+  logo = d.logo; if (logo) localStorage.setItem('logo', logo); else localStorage.removeItem('logo'); showLogo();
+}).catch(() => {});
 await load();
 route();

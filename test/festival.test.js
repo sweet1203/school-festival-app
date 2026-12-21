@@ -180,6 +180,20 @@ test('500명이 동시에 화면을 열어도 응답한다', async () => {
   assert.ok(rs.every((s) => s === 200));
 });
 
+test('학교 로고: 관리자만 올리고, 그림 형식만 받고, 누구나 볼 수 있다', async () => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  const student = await login('10150');
+  assert.equal((await call('admin/settings', { logo: png }, student)).status, 401);
+  for (const bad of ['javascript:alert(1)', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,"><script>', `data:image/png;base64,${'A'.repeat(90_000)}`]) assert.equal((await call('admin/settings', { logo: bad }, admin)).status, 400, bad.slice(0, 30));
+  assert.equal((await call('admin/settings', { logo: png }, admin)).status, 200);
+  const r = await reach(`http://127.0.0.1:${ports[0]}/api/logo`);
+  assert.equal((await r.json()).logo, png);
+  assert.match(r.headers.get('cache-control'), /max-age=300/);
+  assert.deepEqual(Object.keys((await call('hello')).data), ['title']); // 로그인 화면 첫 요청은 가볍게 그대로
+  assert.equal((await call('admin/settings', { logo: '' }, admin)).status, 200);
+  assert.equal((await call('logo')).data.logo, '');
+});
+
 test('기록 삭제 뒤에는 학번이 남지 않는다', async () => {
   assert.equal((await call('admin/wipe', { confirm: '아니오' }, admin)).status, 400);
   assert.equal((await call('admin/wipe', { confirm: '삭제' }, admin)).status, 200);

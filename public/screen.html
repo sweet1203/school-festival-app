@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>복면가왕 무대 화면</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="/screen.css">
+</head>
+<body data-scene="idle">
+<div class="rays" aria-hidden="true"></div>
+<div class="lamp" aria-hidden="true"></div>
+<div class="curtain left" aria-hidden="true"></div><div class="curtain right" aria-hidden="true"></div>
+<header><p id="fest"></p><h1 id="head"></h1><p id="line" role="status"></p></header>
+<ol id="cast"></ol>
+<aside id="join"><div id="qr"></div><p id="host"></p><p class="turnout"><b id="turnout">0</b>명 참여</p></aside>
+<div class="floor" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<p id="demo" hidden>연습 화면</p>
+<nav id="bar" aria-label="진행 도구">
+  <button type="button" id="go"></button><span id="hint"></span>
+  <label>라운드 <select id="pick"></select></label>
+  <button type="button" id="sound" aria-pressed="true">소리 켜짐</button>
+  <button type="button" id="full">전체 화면</button>
+  <button type="button" id="quit">처음으로</button>
+</nav>
+<section id="cover"><div>
+  <h2>복면가왕 무대 화면</h2>
+  <form id="login" hidden><label for="code">관리자 코드</label><div><input id="code" type="password" inputmode="numeric" autocomplete="off" required><button>로그인</button></div></form>
+  <p id="error" role="alert"></p>
+  <p id="ready" hidden><button type="button" id="start">무대 시작</button></p>
+  <p><button type="button" id="try" class="plain">가짜 투표로 연습하기</button></p>
+  <p class="help">시작하면 소리가 켜지고 전체 화면이 됩니다. 발표는 스페이스바나 화면 클릭, 발표용 리모컨으로 한 단계씩 넘깁니다.</p>
+</div></section>
+<script src="/vendor/qrcode.js" defer></script>
+<script src="/screen.js" type="module"></script>
+</body>
+</html>

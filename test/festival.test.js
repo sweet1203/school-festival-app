@@ -194,6 +194,31 @@ test('학교 로고: 관리자만 올리고, 그림 형식만 받고, 누구나 
   assert.equal((await call('logo')).data.logo, '');
 });
 
+test('무대 화면: 관리자만 보고, 득표수는 마감한 뒤에만 받는다', async () => {
+  const student = await login('10151');
+  assert.equal((await call('admin/stage')).status, 401);
+  assert.equal((await call('admin/stage', null, student)).status, 401);
+  await call('admin/round', { title: '무대 라운드', candidates: '다\n라' }, admin);
+  const find = async (cookie, p) => (await call(p, null, cookie)).data.rounds.find((r) => r.title === '무대 라운드');
+  const { id, candidates } = await find(admin, 'admin/stage');
+  await call('admin/round-status', { id, status: 'open' }, admin); await settle();
+  assert.equal((await call('vote', { round: id, candidate: candidates[1].id }, student)).status, 200);
+  const open = await find(admin, 'admin/stage');
+  assert.equal(open.turnout, 1); assert.ok(open.candidates.every((c) => !('votes' in c)));
+  await call('admin/round-status', { id, status: 'closed' }, admin); await settle();
+  assert.deepEqual((await find(admin, 'admin/stage')).candidates.map((c) => c.votes), [0, 1]);
+  assert.ok((await find(student, 'state')).candidates.every((c) => !('votes' in c)), '발표 전에는 학생에게 가지 않는다');
+});
+
+test('발표 차례: 적은 표부터 떨어지고, 동점은 갈라놓지 않는다', async () => {
+  const { announce } = await import('../public/common.js'), of = (...v) => announce(v.map((votes, i) => ({ id: i + 1, votes })));
+  assert.deepEqual(of(10, 40, 5, 30), { total: 85, out: [[3], [1]], finalists: [2, 4], winners: [2] });
+  assert.deepEqual(of(3, 9, 3, 9, 1), { total: 25, out: [[5], [1, 3]], finalists: [2, 4], winners: [2, 4] });
+  assert.deepEqual(of(9, 5, 5), { total: 19, out: [], finalists: [1, 2, 3], winners: [1] });
+  assert.deepEqual(of(7, 2), { total: 9, out: [], finalists: [1, 2], winners: [1] });
+  assert.deepEqual(of(0, 0).winners, []);
+});
+
 test('기록 삭제 뒤에는 학번이 남지 않는다', async () => {
   assert.equal((await call('admin/wipe', { confirm: '아니오' }, admin)).status, 400);
   assert.equal((await call('admin/wipe', { confirm: '삭제' }, admin)).status, 200);

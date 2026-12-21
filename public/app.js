@@ -1,4 +1,4 @@
-import { $, api, esc, CROWD } from './common.js';
+import { $, api, esc, CROWD, mask, faceNo, announce } from './common.js';
 
 // 배치도를 받으면 여기에 층 이름과 교실이 아닌 칸(계단 등)을 넣는다. rooms: [이름, 줄, 시작 칸, 너비]
 const ZONES = { g1: { name: '1학년 교실', rooms: [] }, g2: { name: '2학년 교실', rooms: [] }, etc: { name: '그 밖의 장소', rooms: [] } };
@@ -65,15 +65,8 @@ function stage() {
     ${parts.map((p) => `${p ? `<h2>${esc(p)}</h2>` : ''}<ol class="acts">${S.acts.map((a, i) => (a.part === p ? item(a, i) : '')).join('')}</ol>`).join('') || '<p class="empty">아직 등록된 공연이 없어요.</p>'}</section>`;
 }
 
-const FACES = [
-  ['#1f6fd6', '#ffd331', 'M14 40C10 22 34 18 50 30 66 18 90 22 86 40 84 62 66 66 56 54 52 50 48 50 44 54 34 66 16 62 14 40z', 'M50 30V6M42 28L34 8M58 28L66 8'],
-  ['#d92d24', '#ffe9e2', 'M16 26L28 34C40 28 60 28 72 34L84 26C92 46 80 66 62 60 54 56 46 56 38 60 20 66 8 46 16 26z', 'M16 26L10 10M84 26L90 10'],
-  ['#12806a', '#ffd331', 'M12 34C30 26 40 34 50 34 60 34 70 26 88 34 88 56 72 64 60 56 54 50 46 50 40 56 28 64 12 56 12 34z', 'M12 34L4 20M88 34L96 20M50 34V16'],
-  ['#e8730c', '#fff3d6', 'M18 12L34 30C44 26 56 26 66 30L82 12C90 40 80 62 64 58L50 72 36 58C20 62 10 40 18 12z', 'M50 72V64'],
-];
-const mask = (i) => { const [c, d, body, deco] = FACES[i % FACES.length]; return `<svg class="mask" viewBox="0 0 100 78" aria-hidden="true"><path d="${deco}" stroke="${d}" stroke-width="6" stroke-linecap="round" fill="none"/><path d="${deco}" stroke="${c}" stroke-width="3" stroke-linecap="round" fill="none"/><path d="${body}" fill="${c}"/><ellipse cx="32" cy="43" rx="10" ry="6" fill="#17151d" transform="rotate(10 32 43)"/><ellipse cx="68" cy="43" rx="10" ry="6" fill="#17151d" transform="rotate(-10 68 43)"/><path d="M20 34Q32 27 43 35M80 34Q68 27 57 35" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`; };
 function vote() {
-  const offset = new Map(); let k = 0; for (const r of S.rounds) { offset.set(r.id, k); k += r.candidates.length; }
+  const offset = faceNo(S.rounds);
   const order = { open: 0, closed: 1, ready: 2 };
   return `<section class="pad"><h1>복면가왕</h1><p>한 사람이 한 표씩. 투표하면 바꿀 수 없어요.</p>
   ${[...S.rounds].sort((a, b) => order[a.status] - order[b.status] || a.id - b.id).map((r) => {
@@ -112,6 +105,16 @@ function boothSheet(id) {
   openSheet(`<h2 id="sheet-title">${esc(b.name)}</h2>${b.about ? `<p>${esc(b.about)}</p>` : ''}
     <dl><dt>위치</dt><dd>${esc(b.place)}</dd><dt>운영</dt><dd>${esc(b.club)}</dd><dt>누적 참여</dt><dd>${b.count}명</dd><dt>지금</dt><dd><span class="crowd c${b.crowd}">${CROWD[b.crowd]}</span></dd></dl>
     ${has(b.id) ? `<div class="donebox">${seal(b, b.id)}<b>참여한 부스예요</b></div>` : '<button type="button" class="btn wide" data-open="scan">스탬프 받기</button>'}`);
+}
+
+// 앱을 보고 있는 동안 복면가왕 결과가 공개되면 한 번 띄운다. 스탬프를 찍는 중이면 방해하지 않는다
+function winSheet(r) {
+  const a = announce(r.candidates); if (!a.winners.length || (sheet.open && $('form, video, [data-cast]', sheet))) return; // 코드 입력이나 투표 중에는 끼어들지 않는다
+  const at = faceNo(S.rounds).get(r.id), mine = picks[`${me.id}:${r.id}`], won = r.candidates.filter((c) => a.winners.includes(c.id));
+  const bits = Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * 0.12}s;--c:var(--${['seal', 'field', 'c0'][i % 3]})"></i>`).join('');
+  openSheet(`<div class="reveal"><p class="drum" aria-hidden="true">${r.candidates.slice(0, 4).map((c) => mask(at + r.candidates.indexOf(c))).join('')}</p>
+    <div class="crowned"><div class="bits" aria-hidden="true">${bits}</div>${won.map((c) => mask(at + r.candidates.indexOf(c))).join('')}
+    <h2 id="sheet-title">${won.map((c) => esc(c.name)).join(', ')} ${won.length > 1 ? '공동 우승!' : '승리!'}</h2><p>${esc(r.title)}, ${won[0].votes}표</p>${a.winners.includes(mine) ? '<b class="hit">내가 고른 가면이에요. 적중!</b>' : ''}</div></div>`);
 }
 
 async function scanSheet() {
@@ -218,7 +221,10 @@ function route() {
 }
 async function load() {
   clearTimeout(timer);
-  try { S = await api('state'); me = S.me; $('#offline').hidden = true; draw(); } catch (e) {
+  try {
+    const before = S; S = await api('state'); me = S.me; $('#offline').hidden = true; draw();
+    const fresh = before && me.nick && S.rounds.find((r) => r.revealed && before.rounds.some((b) => b.id === r.id && !b.revealed)); if (fresh) winSheet(fresh);
+  } catch (e) {
     if (e.status === 401) { festival = (await api('hello').catch(() => null))?.title ?? festival; return signedOut(); }
     if (S) $('#offline').hidden = false; else main.innerHTML = drawn = '<p class="loading">축제 정보를 불러오지 못했어요. 잠시 뒤 자동으로 다시 시도합니다.</p>';
   }

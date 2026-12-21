@@ -19,6 +19,7 @@ function draw() {
   main.innerHTML = `<h1>축제 관리</h1>
   <div class="figures"><span><b>${st.students}</b>등록 학생</span><span><b>${st.joined}</b>로그인한 학생</span><span><b>${st.stamps}</b>전체 스탬프</span><span><b>${st.entrants}</b>행운권 추첨 대상</span></div>
   <section><h2>복면가왕 투표</h2><p>새 라운드를 시작하면 진행 중이던 라운드는 자동으로 마감됩니다. 득표수는 공개하기 전까지 이 화면에서만 보여요.</p>
+    <p><a class="btn go" href="/screen" target="_blank">무대 화면 열기</a></p><p>강당 스크린에는 무대 화면만 띄워 주세요. 무대에서 우승자가 나오는 순간 학생 휴대폰에도 공개되니, 무대 화면을 쓸 때는 여기서 ‘결과 공개’를 누르지 않아도 됩니다.</p>
     ${D.rounds.map((r) => `<div class="item"><div><b>${esc(r.title)}, ${{ ready: '시작 전', open: '투표 중', closed: r.revealed ? '결과 공개됨' : '마감' }[r.status]}</b><small>${r.candidates.map((c) => `${esc(c.name)} ${c.votes}표`).join(' / ') || '참가자를 넣어 주세요'}</small></div>
       ${r.status === 'open' ? btn('status', '투표 마감', `data-id="${r.id}" data-status="closed"`, 'go') : r.revealed ? '' : btn('status', r.status === 'closed' ? '다시 열기' : '투표 시작', `data-id="${r.id}" data-status="open"`, r.status === 'ready' ? 'go' : '')}
       ${r.status === 'closed' && !r.revealed ? btn('reveal', '결과 공개', `data-id="${r.id}"`, 'go') : ''}${btn('edit', '수정', `data-kind="round" data-id="${r.id}"`)}</div>${form('round', r.id)}`).join('')}

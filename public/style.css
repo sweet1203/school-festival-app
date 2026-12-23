@@ -87,3 +87,6 @@ form small{display:block;margin-top:5px;color:var(--dim);font-size:14px}dialog .
 .sheetcards{display:grid;grid-template-columns:repeat(3,1fr);gap:0}.sheetcards div{border:1px dashed #999;padding:12px;text-align:center;break-inside:avoid}.sheetcards b{display:block;font-size:20px}.sheetcards strong{font-size:24px;letter-spacing:.08em}
 .poster{text-align:center;break-after:page;padding:40px 0}.poster h2{font-size:44px}
 @media print{.noprint{display:none!important}.ops main{max-width:none;padding:0}}
+/* 선생님 화면 */
+.teacher #scan{display:none}.teacher .tabs{grid-template-columns:repeat(4,1fr)}
+.now{display:block;text-decoration:none}.now .count{margin-top:0}.calm{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}.calm em{font-style:normal;font-weight:700}

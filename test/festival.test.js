@@ -12,7 +12,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'festival-')), URL_ = process.
 if (URL_) { const u = new URL(URL_); assert.ok(['localhost', '127.0.0.1'].includes(u.hostname) && u.pathname.includes('test'), '검사용 데이터베이스가 아니에요.'); }
 const ports = URL_ ? [4197, 4198, 4199] : [4199];
 Object.assign(process.env, { FESTIVAL_SECRET: 'test-only', ADMIN_CODE: '1234567890', DB_DIR: path.join(dir, 'pg'), DATABASE_URL: URL_, HOST: '127.0.0.1' });
-const { studentPin, staffCode, boothCode, printCode } = await import('../lib/codes.js');
+const { studentPin, staffCode, boothCode, printCode, teacherPin } = await import('../lib/codes.js');
 let servers = [], admin, turn = 0;
 // 서버가 여러 대면 다른 서버에는 최대 2초 늦게 보인다
 const settle = () => (URL_ ? new Promise((r) => setTimeout(r, 2100)) : null);
@@ -208,6 +208,66 @@ test('무대 화면: 관리자만 보고, 득표수는 마감한 뒤에만 받�
   await call('admin/round-status', { id, status: 'closed' }, admin); await settle();
   assert.deepEqual((await find(admin, 'admin/stage')).candidates.map((c) => c.votes), [0, 1]);
   assert.ok((await find(student, 'state')).candidates.every((c) => !('votes' in c)), '발표 전에는 학생에게 가지 않는다');
+});
+
+test('선생님 공통 아이디: 동시에 여러 명이 보고, 휴대폰마다 한 번씩만 투표하며, 스탬프와 관리 기능은 쓸 수 없다', async () => {
+  // 로그인 쿠키(fs_student)와 기기 쿠키(fs_device)를 함께 돌려받는다
+  const enter = async (pin, cookie = '', id = 'teacher') => {
+    const r = await fetch(`http://127.0.0.1:${ports[0]}/api/teacher-login`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id, pin }) });
+    return { status: r.status, cookie: r.headers.getSetCookie().map((c) => c.split(';')[0]) };
+  };
+  assert.equal((await enter('000000')).status, 401);
+  assert.equal((await enter(teacherPin(0), '', '10101')).status, 401);
+  const phones = await Promise.all(Array.from({ length: 20 }, () => enter(teacherPin(0), '', ' Teacher ')));
+  assert.ok(phones.every((p) => p.status === 200 && p.cookie.length === 2));
+  const [a, b] = phones.map((p) => p.cookie[0]);
+  const seen = (await call('state', null, a)).data;
+  assert.equal(seen.me.teacher, true);
+  assert.ok(seen.booths.length && 'count' in seen.booths[0]);
+  assert.ok(seen.rounds.every((r) => !('teachers' in r)));
+  assert.equal((await call('stamp', { code: `1.${boothCode(1)}` }, a)).status, 401);
+  assert.equal((await call('nick', { nick: '가나' }, a)).status, 401);
+  assert.equal((await call('admin', null, a)).status, 401);
+
+  await call('admin/round', { title: '선생님도 투표', candidates: '가 | \n나 | ' }, admin);
+  let round = (await call('admin', null, admin)).data.rounds.at(-1);
+  const again = async () => (await call('admin', null, admin)).data.rounds.find((r) => r.id === round.id);
+  const [x, y] = round.candidates.map((c) => c.id);
+  assert.equal((await call('vote', { round: round.id, candidate: x }, a)).status, 409);
+  await call('admin/round-status', { id: round.id, status: 'open' }, admin);
+  // 스무 대가 세 번씩 한꺼번에 눌러도 한 대에 한 표
+  const tries = await Promise.all(phones.flatMap((p) => [x, x, y].map((c) => call('vote', { round: round.id, candidate: c }, p.cookie[0]))));
+  assert.equal(tries.filter((t) => t.status === 200).length, 20);
+  assert.deepEqual(tries.find((t) => t.status === 200).data.voted.includes(round.id), true);
+  // 로그아웃했다가 같은 휴대폰으로 다시 들어와도 또 투표할 수 없다
+  const back = await enter(teacherPin(0), phones[0].cookie[1]);
+  assert.equal((await call('vote', { round: round.id, candidate: y }, back.cookie[0])).status, 409);
+  assert.equal((await call('vote', { round: round.id, candidate: y }, await login('10250'))).status, 200);
+  round = await again();
+  assert.deepEqual([round.turnout, round.teachers, round.candidates.reduce((n, c) => n + c.votes, 0)], [21, 20, 21]);
+  // 선생님 표만 있어도 참가자를 바꿀 수 없다
+  await call('admin/round', { title: '선생님만', candidates: '가\n나' }, admin);
+  round = (await call('admin', null, admin)).data.rounds.at(-1);
+  await call('admin/round-status', { id: round.id, status: 'open' }, admin);
+  assert.equal((await call('vote', { round: round.id, candidate: round.candidates[0].id }, b)).status, 200);
+  await call('admin/round-status', { id: round.id, status: 'closed' }, admin);
+  assert.equal((await call('admin/round', { id: round.id, title: '선생님만', candidates: '다\n라' }, admin)).status, 409);
+  // 비밀번호를 새로 발급하면 예전 로그인은 끊긴다
+  await call('admin/teacher-reissue', {}, admin); await settle();
+  assert.equal((await call('state', null, a)).status, 401);
+  assert.equal((await enter(teacherPin(0))).status, 401);
+  const c = await enter(teacherPin(1));
+  assert.equal(c.status, 200);
+  // 관리자가 번호를 직접 정할 수도 있다
+  for (const pin of ['12345', '123456789', '12ab56']) assert.equal((await call('admin/teacher-reissue', { pin }, admin)).status, 400);
+  await call('admin/teacher-reissue', { pin: '7654321' }, admin); await settle();
+  assert.equal((await call('state', null, c.cookie[0])).status, 401);
+  assert.equal((await enter(teacherPin(2))).status, 401);
+  assert.equal((await enter('7654321')).status, 200);
+  assert.equal((await call('admin', null, admin)).data.teacher.pin, '7654321');
+  await call('admin/teacher-reissue', {}, admin); await settle();
+  assert.equal((await enter('7654321')).status, 401);
+  assert.equal((await enter(teacherPin(3))).status, 200);
 });
 
 test('발표 차례: 적은 표부터 떨어지고, 동점은 갈라놓지 않는다', async () => {

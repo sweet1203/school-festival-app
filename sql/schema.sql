@@ -29,6 +29,9 @@ create table if not exists festival.candidates (
 create table if not exists festival.voted (
   round int not null references festival.rounds(id) on delete cascade,
   student text not null references festival.students(id) on delete cascade, primary key (round, student));
+-- 선생님은 아이디 하나를 함께 쓰므로 휴대폰(기기 번호)마다 한 번만 투표하게 한다. 누구를 뽑았는지는 남기지 않는다.
+create table if not exists festival.teacher_voted (
+  round int not null references festival.rounds(id) on delete cascade, device text not null, primary key (round, device));
 create table if not exists festival.tries (key text primary key, n int not null, until timestamptz);
 
 alter table festival.settings enable row level security;
@@ -40,20 +43,27 @@ alter table festival.wins enable row level security;
 alter table festival.rounds enable row level security;
 alter table festival.candidates enable row level security;
 alter table festival.voted enable row level security;
+alter table festival.teacher_voted enable row level security;
 alter table festival.tries enable row level security;
 
--- 투표 한 번. 기본키(round, student)가 두 번째 표를 막고, 라운드 잠금이 마감 순간의 표를 정확히 가른다.
-create or replace function festival.cast_vote(p_student text, p_round int, p_candidate int) returns text language plpgsql set search_path = festival as $$
+-- 투표 한 번. p_who 는 학번이고, p_teacher 가 참이면 선생님 휴대폰의 기기 번호다. 기본키가 두 번째 표를 막고, 라운드 잠금이 마감 순간의 표를 정확히 가른다.
+create or replace function festival.cast_ballot(p_who text, p_round int, p_candidate int, p_teacher boolean) returns text language plpgsql set search_path = festival as $$
 declare s text;
 begin
   select status into s from rounds where id = p_round for share;
   if s is distinct from 'open' then return 'closed'; end if;
   perform 1 from candidates where id = p_candidate and round = p_round;
   if not found then return 'missing'; end if;
-  insert into voted values (p_round, p_student) on conflict do nothing;
+  if p_teacher then insert into teacher_voted values (p_round, p_who) on conflict do nothing;
+  else insert into voted values (p_round, p_who) on conflict do nothing; end if;
   if not found then return 'already'; end if;
   update candidates set votes = votes + 1 where id = p_candidate;
   return 'ok';
+end $$;
+-- 예전 방식으로 부르는 경우
+create or replace function festival.cast_vote(p_student text, p_round int, p_candidate int) returns text language plpgsql set search_path = festival as $$
+begin
+  return cast_ballot(p_student, p_round, p_candidate, false);
 end $$;
 
 create or replace function festival.set_round_status(p_id int, p_status text) returns text language plpgsql set search_path = festival as $$
@@ -77,7 +87,7 @@ begin
   if p_id > 0 then
     select * into r from rounds where id = p_id for update;
     if not found then return 'missing'; end if;
-    if r.status = 'open' or exists (select 1 from voted where round = p_id) then return 'locked'; end if;
+    if r.status = 'open' or exists (select 1 from voted where round = p_id) or exists (select 1 from teacher_voted where round = p_id) then return 'locked'; end if;
     update rounds set title = p_title where id = p_id;
     delete from candidates where round = p_id;
   else
@@ -135,7 +145,7 @@ end $$;
 -- 축제 후 학번과 활동 기록을 모두 지운다. 부스와 공연 정보는 남는다.
 create or replace function festival.wipe_people() returns void language plpgsql set search_path = festival as $$
 begin
-  truncate voted, stamps, wins, tries, students;
+  truncate voted, teacher_voted, stamps, wins, tries, students;
   update candidates set votes = 0;
   update rounds set status = 'ready', revealed = false;
 end $$;

@@ -2,7 +2,7 @@ import { $, api, esc, CROWD, mask, faceNo, announce } from './common.js';
 
 // 배치도를 받으면 여기에 층 이름과 교실이 아닌 칸(계단 등)을 넣는다. rooms: [이름, 줄, 시작 칸, 너비]
 const ZONES = { g1: { name: '1학년 교실', rooms: [] }, g2: { name: '2학년 교실', rooms: [] }, etc: { name: '그 밖의 장소', rooms: [] } };
-let S = null, me = null, pending = '', festival = '우리학교 축제', tab = 'home', filter = 'all', drawn = '', busy = false, timer = 0;
+let S = null, me = null, pending = '', festival = '우리학교 축제', tab = 'home', filter = 'all', drawn = '', busy = false, timer = 0, asTeacher = location.hash === '#teacher';
 const main = $('#main'), sheet = $('#sheet');
 let logo = localStorage.getItem('logo') ?? ''; // 학교 로고. 다음에 열 때 바로 보이도록 휴대폰에 남겨 둔다
 const picks = JSON.parse(localStorage.getItem('picks') || '{}'); // 내가 고른 가면은 이 휴대폰에만 남긴다
@@ -11,7 +11,12 @@ const has = (id) => me?.stamps.includes(id);
 const seal = (b, i = b.id, extra = '') => `<span class="seal ${extra}" style="--r:${[-9, 6, -4, 11, -13, 3][i % 6]}deg"><b>${esc(b.short)}</b></span>`;
 
 /* ── 화면 ── */
-const gate = () => `<section class="field gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>로그인하고 부스 스탬프, 공연 순서, 복면가왕 투표를 시작하세요.</p>
+const gate = () => (asTeacher ? teacherGate() : studentGate());
+const teacherGate = () => `<section class="field gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>선생님 화면입니다. 부스 현황과 공연 순서를 보고 복면가왕에 투표하세요.</p>
+  <form id="teacher-login" class="card"><label for="tid">선생님 공통 아이디</label><input id="tid" name="id" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required>
+    <label for="tpin">비밀번호</label><input id="tpin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required><small>여러 선생님이 같은 아이디로 동시에 들어올 수 있어요.</small>
+    <p class="error" role="alert"></p><button class="btn wide">들어가기</button></form></section>`;
+const studentGate = () => `<section class="field gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>로그인하고 부스 스탬프, 공연 순서, 복면가왕 투표를 시작하세요.</p>
   <form id="login" class="card"><label for="sid">학번</label><input id="sid" name="id" inputmode="numeric" autocomplete="username" maxlength="8" required>
     <label for="snick">닉네임</label><input id="snick" name="nick" autocomplete="off" maxlength="8" placeholder="2~8자"><small>처음 한 번만 정해요. 다시 로그인할 때는 비워도 됩니다. 욕설은 쓸 수 없어요.</small>
     <label for="spin">비밀번호 4자리</label><input id="spin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" required><small>리로스쿨에서 받은 번호를 입력하세요.</small>
@@ -23,12 +28,14 @@ const KIND = { act: '공연 중', raffle: '추첨 중', vote: '진행 중' };
 function home() {
   const n = me.stamps.length, left = Math.max(0, S.goal - n), at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
   const done = open && me.voted.includes(open.id);
-  return `${me.won ? '<section class="won" role="status"><h1>행운권에 당첨됐어요</h1><p>진행자가 부르면 무대 앞으로 나오세요.</p></section>' : ''}<section class="field">
+  const people = S.booths.reduce((sum, b) => sum + b.count, 0), calm = CROWD.map((_, i) => S.booths.filter((b) => b.crowd === i).length);
+  return `${me.teacher ? `<section class="field"><h1>지금 부스 현황</h1>${S.date ? `<p>${esc(S.date)}</p>` : ''}
+    <a class="card now" href="#booth"><span class="count"><b>${people}</b>명 누적 참여 <span>부스 ${S.booths.length}곳</span></span><span class="calm">${CROWD.map((t, i) => `<em class="crowd c${i}">${t} ${calm[i]}곳</em>`).join('')}</span></a></section>` : `${me.won ? '<section class="won" role="status"><h1>행운권에 당첨됐어요</h1><p>진행자가 부르면 무대 앞으로 나오세요.</p></section>' : ''}<section class="field">
     <h1>${me.won ? `스탬프 ${n}개를 모았어요` : left ? `행운권 추첨까지 ${left}개 남았어요` : '행운권 추첨 대상이에요'}</h1>
     ${S.date ? `<p>${esc(S.date)}</p>` : ''}
     <div class="card"><div class="slots">${S.booths.map((b, i) => `<button type="button" data-booth="${b.id}" class="slot" aria-label="${esc(b.name)}, ${has(b.id) ? '참여함' : '아직 안 함'}">${has(b.id) ? seal(b, i) : `<i>${esc(b.short)}</i>`}</button>`).join('')}</div>
     <p class="count"><b>${n}</b> / ${S.booths.length}개 <span>${S.goal}개부터 자동 응모</span></p></div>
-  </section>
+  </section>`}
   <section class="pad">
     ${S.notice ? `<p class="notice"><b>알림</b> ${esc(S.notice)}</p>` : ''}
     ${open ? `<a class="row hot" href="#vote"><span><b>${esc(open.title)} 투표 중</b>${done ? '투표를 마쳤어요' : '마감 전에 한 표를 주세요'}</span><em>${done ? '완료' : '투표하기'}</em></a>` : ''}
@@ -42,17 +49,17 @@ function home() {
 const cell = (cls, row, col, span) => `class="${cls}" style="grid-row:${row};grid-column:${col}/span ${span}"`;
 function booth() {
   const show = (b) => filter === 'all' || (filter === 'done') === !!has(b.id);
-  const list = S.booths.filter(show), done = S.booths.filter((b) => has(b.id)).length;
+  const t = me.teacher, list = t ? [...S.booths].sort((a, b) => b.count - a.count || a.id - b.id) : S.booths.filter(show), done = S.booths.filter((b) => has(b.id)).length;
   return `<section class="pad">
-    <h1>부스 지도</h1>
-    <div class="seg" role="group" aria-label="부스 골라 보기">${[['all', `전체 ${S.booths.length}`], ['todo', `미참여 ${S.booths.length - done}`], ['done', `참여 ${done}`]].map(([k, t]) => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${t}</button>`).join('')}</div>
+    <h1>${t ? '부스 현황' : '부스 지도'}</h1>
+    ${t ? '' : `<div class="seg" role="group" aria-label="부스 골라 보기">${[['all', `전체 ${S.booths.length}`], ['todo', `미참여 ${S.booths.length - done}`], ['done', `참여 ${done}`]].map(([k, t]) => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${t}</button>`).join('')}</div>`}
     ${Object.entries(ZONES).map(([key, z]) => [key, z, S.booths.filter((b) => b.zone === key)]).filter(([, , bs]) => bs.length).map(([, z, bs]) => `<h2 class="zone">${z.name}</h2><div class="plan">
       ${z.rooms.map(([t, r, c, s]) => `<div ${cell('room', r, c, s)}>${t}</div>`).join('')}
       ${bs.map((b) => `<button type="button" data-booth="${b.id}" ${cell(`stall c${b.crowd}${show(b) ? '' : ' off'}${has(b.id) ? ' got' : ''}`, b.row, b.col, b.span)}><small>${esc(b.place.replace(' 교실', ''))}</small><b>${boothName(b)}</b><small>${b.count}명 <span class="crowd">${CROWD[b.crowd]}</span></small></button>`).join('')}
     </div>`).join('')}
-    <p class="fine">빨간 테두리는 내가 다녀온 부스예요. 인원은 지금까지 참여한 누적 수이고, 혼잡도는 부스 담당자가 알려줍니다.</p>
-    <h2>${{ all: '모든 부스', todo: '아직 안 간 부스', done: '다녀온 부스' }[filter]}</h2>
-    ${list.length ? list.map((b) => `<button type="button" class="row quiet" data-booth="${b.id}"><span><b>${esc(b.name)}</b>${esc(b.place)}</span>${has(b.id) ? seal(b, b.id, 'tiny') : `<em class="crowd c${b.crowd}">${CROWD[b.crowd]}</em>`}</button>`).join('')
+    <p class="fine">${t ? '' : '빨간 테두리는 내가 다녀온 부스예요. '}인원은 지금까지 참여한 누적 수이고, 혼잡도는 부스 담당자가 알려줍니다.</p>
+    <h2>${t ? '참여 많은 순서' : { all: '모든 부스', todo: '아직 안 간 부스', done: '다녀온 부스' }[filter]}</h2>
+    ${list.length ? list.map((b) => `<button type="button" class="row quiet" data-booth="${b.id}"><span><b>${esc(b.name)}</b>${esc(b.place)}${t ? `, ${b.count}명` : ''}</span>${has(b.id) ? seal(b, b.id, 'tiny') : `<em class="crowd c${b.crowd}">${CROWD[b.crowd]}</em>`}</button>`).join('')
       : `<p class="empty">${filter === 'done' ? '아직 받은 스탬프가 없어요. 부스에 참여하고 스탬프를 받아보세요.' : '모든 부스를 다녀왔어요.'}</p>`}
   </section>`;
 }
@@ -68,7 +75,7 @@ function stage() {
 function vote() {
   const offset = faceNo(S.rounds);
   const order = { open: 0, closed: 1, ready: 2 };
-  return `<section class="pad"><h1>복면가왕</h1><p>한 사람이 한 표씩. 투표하면 바꿀 수 없어요.</p>
+  return `<section class="pad"><h1>복면가왕</h1><p>${me.teacher ? '이 휴대폰으로 라운드마다 한 표씩. 투표하면 바꿀 수 없어요.' : '한 사람이 한 표씩. 투표하면 바꿀 수 없어요.'}</p>
   ${[...S.rounds].sort((a, b) => order[a.status] - order[b.status] || a.id - b.id).map((r) => {
     const voted = me?.voted.includes(r.id), total = r.candidates.reduce((n, c) => n + (c.votes ?? 0), 0), top = Math.max(...r.candidates.map((c) => c.votes ?? 0), 0);
     const tie = r.candidates.filter((c) => c.votes === top).length > 1;
@@ -82,7 +89,7 @@ function vote() {
 
 function draw() {
   const inside = S && me?.nick, html = me && !me.nick ? renick() : inside ? { home, booth, stage, vote }[tab]() : gate();
-  document.body.classList.toggle('out', !inside);
+  document.body.classList.toggle('out', !inside); document.body.classList.toggle('teacher', !!me?.teacher);
   $('#title').textContent = document.title = S?.title ?? festival;
   $('#who').textContent = me?.nick ?? '';
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.tab === tab);
@@ -91,7 +98,7 @@ function draw() {
   drawn = main.innerHTML = html;
   if (key) { const [k, v] = Object.entries(key)[0]; main.querySelector(`[data-${k}="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); }
 }
-function signedOut() { me = null; S = null; clearTimeout(timer); if (sheet.open) sheet.close(); draw(); }
+function signedOut() { if (me?.teacher) { asTeacher = true; history.replaceState(null, '', '#teacher'); } me = null; S = null; clearTimeout(timer); if (sheet.open) sheet.close(); draw(); }
 
 /* ── 시트 ── */
 let stopCam = () => {};
@@ -104,7 +111,7 @@ function boothSheet(id) {
   const b = S.booths.find((x) => x.id === id); if (!b) return;
   openSheet(`<h2 id="sheet-title">${esc(b.name)}</h2>${b.about ? `<p>${esc(b.about)}</p>` : ''}
     <dl><dt>위치</dt><dd>${esc(b.place)}</dd><dt>운영</dt><dd>${esc(b.club)}</dd><dt>누적 참여</dt><dd>${b.count}명</dd><dt>지금</dt><dd><span class="crowd c${b.crowd}">${CROWD[b.crowd]}</span></dd></dl>
-    ${has(b.id) ? `<div class="donebox">${seal(b, b.id)}<b>참여한 부스예요</b></div>` : '<button type="button" class="btn wide" data-open="scan">스탬프 받기</button>'}`);
+    ${has(b.id) ? `<div class="donebox">${seal(b, b.id)}<b>참여한 부스예요</b></div>` : me.teacher ? '' : '<button type="button" class="btn wide" data-open="scan">스탬프 받기</button>'}`);
 }
 
 // 앱을 보고 있는 동안 복면가왕 결과가 공개되면 한 번 띄운다. 스탬프를 찍는 중이면 방해하지 않는다
@@ -152,6 +159,7 @@ async function scanSheet() {
 }
 
 async function stamp(code) {
+  if (me?.teacher) return openSheet('<h2 id="sheet-title">선생님 화면에서는 스탬프를 받지 않아요</h2><p>부스 QR은 학생만 찍을 수 있어요.</p><button type="button" class="btn wide" data-close>확인</button>');
   if (busy) return; busy = true;
   try {
     const out = await api('stamp', { code });
@@ -170,7 +178,7 @@ async function stamp(code) {
 function voteSheet(round, cand) {
   const r = S.rounds.find((x) => x.id === round), i = r?.candidates.findIndex((x) => x.id === cand), c = r?.candidates[i];
   if (!c || me.voted.includes(round)) return sheet.close();
-  openSheet(`<div class="stamped">${mask(S.rounds.slice(0, S.rounds.indexOf(r)).reduce((n, x) => n + x.candidates.length, 0) + i)}<h2 id="sheet-title">${esc(c.name)}에게 투표할까요?</h2><p>학번 ${esc(me.id)}의 ${esc(r.title)} 한 표예요. 투표하면 바꿀 수 없어요.</p><p class="error" role="alert"></p><button type="button" class="btn wide" data-cast="${round}:${cand}">투표하기</button></div>`);
+  openSheet(`<div class="stamped">${mask(S.rounds.slice(0, S.rounds.indexOf(r)).reduce((n, x) => n + x.candidates.length, 0) + i)}<h2 id="sheet-title">${esc(c.name)}에게 투표할까요?</h2><p>${me.teacher ? `${esc(r.title)} 한 표예요. 이 휴대폰으로는 한 번만 투표할 수 있고, 바꿀 수 없어요.` : `학번 ${esc(me.id)}의 ${esc(r.title)} 한 표예요. 투표하면 바꿀 수 없어요.`}</p><p class="error" role="alert"></p><button type="button" class="btn wide" data-cast="${round}:${cand}">투표하기</button></div>`);
 }
 async function cast(btn, round, candidate) {
   btn.disabled = true;
@@ -189,7 +197,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-booth],[data-filter],[data-vote],[data-cast],[data-open],#scan,#who'); if (!t) return;
   const d = t.dataset;
   if (t.id === 'scan' || d.open === 'scan') scanSheet();
-  else if (t.id === 'who') openSheet(`<h2 id="sheet-title">${esc(me.nick)}</h2><p>학번 ${esc(me.id)}, 스탬프 ${me.stamps.length}개</p><h3>닉네임 바꾸기</h3>${nickForm()}<button type="button" class="btn wide line" id="logout">로그아웃</button>`);
+  else if (t.id === 'who') openSheet(me.teacher ? '<h2 id="sheet-title">선생님</h2><p>공통 아이디로 들어왔어요. 투표는 휴대폰마다 라운드별로 한 번 할 수 있습니다.</p><button type="button" class="btn wide line" id="logout">로그아웃</button>' : `<h2 id="sheet-title">${esc(me.nick)}</h2><p>학번 ${esc(me.id)}, 스탬프 ${me.stamps.length}개</p><h3>닉네임 바꾸기</h3>${nickForm()}<button type="button" class="btn wide line" id="logout">로그아웃</button>`);
   else if (d.booth) boothSheet(Number(d.booth));
   else if (d.filter) { filter = d.filter; draw(); }
   else if (d.vote) voteSheet(...d.vote.split(':').map(Number));
@@ -215,6 +223,7 @@ document.addEventListener('submit', async (e) => {
 function route() {
   const h = location.hash, m = h.match(/^#s=(\d+\.\d+)$/); // 기본 카메라로 QR을 찍고 들어온 경우
   if (m) { history.replaceState(null, '', '#home'); tab = 'home'; draw(); if (me?.nick) stamp(m[1]); else pending = m[1]; return; }
+  if (h === '#teacher') asTeacher = true; // 선생님 화면은 따로 알려 준 이 주소로만 들어온다. 새로고침해도 남도록 주소를 그대로 둔다
   const next = ['home', 'booth', 'stage', 'vote'].includes(h.slice(1)) ? h.slice(1) : 'home';
   if (next !== tab) { tab = next; scrollTo(0, 0); }
   draw(); if (S) load();

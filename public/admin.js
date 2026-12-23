@@ -20,7 +20,7 @@ function draw() {
   <div class="figures"><span><b>${st.students}</b>등록 학생</span><span><b>${st.joined}</b>로그인한 학생</span><span><b>${st.stamps}</b>전체 스탬프</span><span><b>${st.entrants}</b>행운권 추첨 대상</span></div>
   <section><h2>복면가왕 투표</h2><p>새 라운드를 시작하면 진행 중이던 라운드는 자동으로 마감됩니다. 득표수는 공개하기 전까지 이 화면에서만 보여요.</p>
     <p><a class="btn go" href="/screen" target="_blank">무대 화면 열기</a></p><p>강당 스크린에는 무대 화면만 띄워 주세요. 무대에서 우승자가 나오는 순간 학생 휴대폰에도 공개되니, 무대 화면을 쓸 때는 여기서 ‘결과 공개’를 누르지 않아도 됩니다.</p>
-    ${D.rounds.map((r) => `<div class="item"><div><b>${esc(r.title)}, ${{ ready: '시작 전', open: '투표 중', closed: r.revealed ? '결과 공개됨' : '마감' }[r.status]}</b><small>${r.candidates.map((c) => `${esc(c.name)} ${c.votes}표`).join(' / ') || '참가자를 넣어 주세요'}</small></div>
+    ${D.rounds.map((r) => `<div class="item"><div><b>${esc(r.title)}, ${{ ready: '시작 전', open: '투표 중', closed: r.revealed ? '결과 공개됨' : '마감' }[r.status]}${r.turnout ? ` · ${r.turnout}명 투표${r.teachers ? ` (선생님 ${r.teachers}명)` : ''}` : ''}</b><small>${r.candidates.map((c) => `${esc(c.name)} ${c.votes}표`).join(' / ') || '참가자를 넣어 주세요'}</small></div>
       ${r.status === 'open' ? btn('status', '투표 마감', `data-id="${r.id}" data-status="closed"`, 'go') : r.revealed ? '' : btn('status', r.status === 'closed' ? '다시 열기' : '투표 시작', `data-id="${r.id}" data-status="open"`, r.status === 'ready' ? 'go' : '')}
       ${r.status === 'closed' && !r.revealed ? btn('reveal', '결과 공개', `data-id="${r.id}"`, 'go') : ''}${btn('edit', '수정', `data-kind="round" data-id="${r.id}"`)}</div>${form('round', r.id)}`).join('')}
     <p>${btn('edit', '라운드 추가', 'data-kind="round" data-id="0"')}</p>${form('round', 0)}</section>
@@ -31,6 +31,10 @@ function draw() {
   <section><h2>학생 찾기</h2><form data-form="find" class="inline"><input id="find" name="id" inputmode="numeric" placeholder="학번" aria-label="학번" required><button class="btn">확인</button></form>
     ${found ? `<div class="item"><div><b>${esc(found.id)} ${esc(found.nick ?? '(닉네임 없음)')}</b><small>비밀번호 ${found.pin} / 스탬프 ${found.count}개${found.locked ? ' / 비밀번호를 여러 번 틀려 잠김' : ''}</small></div>${found.locked ? btn('unlock', '잠금 풀기', `data-id="${found.id}"`, 'go') : ''}${found.nick ? btn('nick-clear', '닉네임 지우기', `data-id="${found.id}"`) : ''}${btn('reissue', '비밀번호 새로 발급', `data-id="${found.id}"`)}</div>` : ''}
     <p>${btn('nicks', '닉네임 전체 보기')}</p></section>
+  <section><h2>선생님 공통 아이디</h2><p>여러 선생님이 동시에 쓸 수 있습니다. 부스 현황과 공연 순서를 보고, 복면가왕에 휴대폰마다 라운드별로 한 번 투표해요. 스탬프는 찍을 수 없습니다.</p>
+    <div class="item"><div><b>아이디 ${esc(D.teacher.id)} / 비밀번호 ${D.teacher.pin}</b><small>접속 주소 ${esc(location.origin)}/#teacher</small></div>${btn('teacher-reissue', '비밀번호 새로 발급')}</div>
+    <form data-form="teacher-reissue" class="inline"><input name="pin" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{6,8}" aria-label="새 선생님 비밀번호" placeholder="직접 정하기 (숫자 6~8자리)" required><button class="btn">바꾸기</button></form>
+    <p class="fine">선생님 표도 학생 표와 똑같이 한 표로 더해집니다. 비밀번호가 학생에게 알려지면 여러 번 투표할 수 있으니 선생님께만 알려 주세요. 비밀번호를 바꾸면 들어와 있던 선생님은 모두 로그아웃됩니다.</p></section>
   <section><h2>부스</h2>${D.booths.map((b) => `<div class="item"><div><b>${esc(b.name)}</b><small>${esc(b.place)} / ${b.count}명 / 담당 코드 ${b.staffCode}</small></div>${btn('edit', '수정', `data-kind="booth" data-id="${b.id}"`)}</div>${form('booth', b.id)}`).join('')}<p>${btn('edit', '부스 추가', 'data-kind="booth" data-id="0"')} ${btn('posters', '비상용 QR 인쇄')}</p>${form('booth', 0)}</section>
   <section><h2>기본 설정</h2><form data-form="settings"><div class="grid2">${field('title', '축제 이름', s.title, 'required')}${field('date', '날짜와 장소', s.date, 'placeholder="예: 1월 5일 화요일"')}${field('goal', '추첨에 필요한 스탬프', s.goal, 'type=number min=1 max=99')}</div>${area('notice', '알림', s.notice)}${area('blocked', '닉네임에 추가로 금지할 말 (쉼표로 구분)', s.blocked)}
     <label class="check"><input type="checkbox" name="allowPrint" ${s.allowPrint === '1' ? 'checked' : ''}>비상용 인쇄 QR 허용 (사진으로 공유될 수 있어 필요할 때만 켜세요)</label><p><button class="btn">저장</button></p></form>
@@ -67,6 +71,7 @@ main.addEventListener('submit', async (e) => {
     }
     if (kind === 'students') { const r = await api('admin/students', f); await load(); return say(`학번 ${r.total}개 중 ${r.added}개를 새로 등록했어요.`); }
     if (kind === 'wipe') { await api('admin/wipe', f); found = null; await load(); return say('학생 기록을 모두 지웠어요.'); }
+    if (kind === 'teacher-reissue') { await api('admin/teacher-reissue', f); await load(); return say('선생님 비밀번호를 바꿨어요.'); }
     if (kind === 'settings') f.allowPrint = !!f.allowPrint; else f.id = edit.id;
     await api(`admin/${kind}`, f); edit = null; await load(); say('저장했어요.');
   } catch (err) { fail(err); }
@@ -106,6 +111,7 @@ main.addEventListener('click', async (e) => {
     if (act === 'reveal' && !confirm('전교생에게 결과를 공개할까요? 공개하면 되돌릴 수 없어요.')) return;
     if (act === 'out') { await api('staff/logout', {}); D = null; return login(); }
     if (act === 'delete') { await api(`admin/${kind}-delete`, { id }); edit = null; }
+    if (act === 'teacher-reissue') { if (!confirm('선생님 비밀번호를 바꿀까요? 들어와 있는 선생님은 모두 다시 로그인해야 해요.')) return; await api('admin/teacher-reissue', {}); }
     if (act === 'status') await api('admin/round-status', { id, status });
     if (act === 'reveal') await api('admin/round-reveal', { id });
     if (act === 'logo-clear') { await api('admin/settings', { logo: '' }); await load(); return say('로고를 지웠어요.'); }

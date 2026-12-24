@@ -12,16 +12,16 @@ const seal = (b, i = b.id, extra = '') => `<span class="seal ${extra}" style="--
 
 /* ── 화면 ── */
 const gate = () => (asTeacher ? teacherGate() : studentGate());
-const teacherGate = () => `<section class="field gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>선생님 화면입니다. 부스 현황과 공연 순서를 보고 복면가왕에 투표하세요.</p>
+const teacherGate = () => `<section class="panel gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>선생님 화면입니다. 부스 현황과 공연 순서를 보고 복면가왕에 투표하세요.</p>
   <form id="teacher-login" class="card"><label for="tid">선생님 공통 아이디</label><input id="tid" name="id" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required>
     <label for="tpin">비밀번호</label><input id="tpin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required><small>여러 선생님이 같은 아이디로 동시에 들어올 수 있어요.</small>
     <p class="error" role="alert"></p><button class="btn wide">들어가기</button></form></section>`;
-const studentGate = () => `<section class="field gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>로그인하고 부스 스탬프, 공연 순서, 복면가왕 투표를 시작하세요.</p>
+const studentGate = () => `<section class="panel gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>로그인하고 부스 스탬프, 공연 순서, 복면가왕 투표를 시작하세요.</p>
   <form id="login" class="card"><label for="sid">학번</label><input id="sid" name="id" inputmode="numeric" autocomplete="username" maxlength="8" required>
     <label for="snick">닉네임</label><input id="snick" name="nick" autocomplete="off" maxlength="8" placeholder="2~8자"><small>처음 한 번만 정해요. 다시 로그인할 때는 비워도 됩니다. 욕설은 쓸 수 없어요.</small>
     <label for="spin">비밀번호 4자리</label><input id="spin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" required><small>리로스쿨에서 받은 번호를 입력하세요.</small>
     <p class="error" role="alert"></p><button class="btn wide">들어가기</button></form></section>`;
-const renick = () => `<section class="field gate"><h1>닉네임을 다시 정해 주세요</h1><p>전에 쓰던 닉네임은 사용할 수 없게 되었어요. 스탬프와 투표 기록은 그대로 있습니다.</p>${nickForm()}</section>`;
+const renick = () => `<section class="panel gate"><h1>닉네임을 다시 정해 주세요</h1><p>전에 쓰던 닉네임은 사용할 수 없게 되었어요. 스탬프와 투표 기록은 그대로 있습니다.</p>${nickForm()}</section>`;
 const nickForm = () => `<form id="nick" class="card"><label for="nnick">닉네임</label><input id="nnick" name="nick" autocomplete="off" maxlength="8" placeholder="2~8자" required><p class="error" role="alert"></p><button class="btn wide">저장</button></form>`;
 
 const KIND = { act: '공연 중', raffle: '추첨 중', vote: '진행 중' };
@@ -29,36 +29,36 @@ function home() {
   const n = me.stamps.length, left = Math.max(0, S.goal - n), at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
   const done = open && me.voted.includes(open.id);
   const people = S.booths.reduce((sum, b) => sum + b.count, 0), calm = CROWD.map((_, i) => S.booths.filter((b) => b.crowd === i).length);
-  return `${me.teacher ? `<section class="field"><h1>지금 부스 현황</h1>${S.date ? `<p>${esc(S.date)}</p>` : ''}
-    <a class="card now" href="#booth"><span class="count"><b>${people}</b>명 누적 참여 <span>부스 ${S.booths.length}곳</span></span><span class="calm">${CROWD.map((t, i) => `<em class="crowd c${i}">${t} ${calm[i]}곳</em>`).join('')}</span></a></section>` : `${me.won ? '<section class="won" role="status"><h1>행운권에 당첨됐어요</h1><p>진행자가 부르면 무대 앞으로 나오세요.</p></section>' : ''}<section class="field">
+  return `${me.teacher ? `<section class="panel"><h1>지금 부스 현황</h1>${S.date ? `<p>${esc(S.date)}</p>` : ''}
+    <a class="card now" href="#booth"><span class="count"><b>${people}</b>명 누적 참여 <span>부스 ${S.booths.length}곳</span></span><span class="calm">${CROWD.map((t, i) => `<em class="crowd c${i}">${t} ${calm[i]}곳</em>`).join('')}</span></a></section>` : `${me.won ? '<section class="panel won" role="status"><h1>행운권에 당첨됐어요</h1><p>진행자가 부르면 무대 앞으로 나오세요.</p></section>' : ''}<section class="panel">
     <h1>${me.won ? `스탬프 ${n}개를 모았어요` : left ? `행운권 추첨까지 ${left}개 남았어요` : '행운권 추첨 대상이에요'}</h1>
     ${S.date ? `<p>${esc(S.date)}</p>` : ''}
     <div class="card"><div class="slots">${S.booths.map((b, i) => `<button type="button" data-booth="${b.id}" class="slot" aria-label="${esc(b.name)}, ${has(b.id) ? '참여함' : '아직 안 함'}">${has(b.id) ? seal(b, i) : `<i>${esc(b.short)}</i>`}</button>`).join('')}</div>
     <p class="count"><b>${n}</b> / ${S.booths.length}개 <span>${S.goal}개부터 자동 응모</span></p></div>
   </section>`}
-  <section class="pad">
-    ${S.notice ? `<p class="notice"><b>알림</b> ${esc(S.notice)}</p>` : ''}
+  <section>
+    ${S.notice ? `<p class="panel"><b>알림</b> ${esc(S.notice)}</p>` : ''}
     ${open ? `<a class="row hot" href="#vote"><span><b>${esc(open.title)} 투표 중</b>${done ? '투표를 마쳤어요' : '마감 전에 한 표를 주세요'}</span><em>${done ? '완료' : '투표하기'}</em></a>` : ''}
-    <h2>무대</h2>
-    ${act ? `<a class="row" href="#stage"><span><b>${esc(act.title)}</b>${esc(act.team)}</span><em>${KIND[act.kind]}</em></a>` : ''}
+    <div class="panel"><h2>무대</h2>
+    ${act ? `<a class="row on" href="#stage"><span><b>${esc(act.title)}</b>${esc(act.team)}</span><em>${KIND[act.kind]}</em></a>` : ''}
     ${next ? `<a class="row quiet" href="#stage"><span><b>${esc(next.title)}</b>${esc(next.team)}</span><em>다음 순서</em></a>` : act ? '' : '<p class="empty">아직 등록된 공연이 없어요.</p>'}
     ${S.sample ? '<p class="fine">참여 인원, 혼잡도, 복면가왕 참가자는 화면을 보기 위한 예시예요.</p>' : ''}
-  </section>`;
+  </div></section>`;
 }
 
 const cell = (cls, row, col, span) => `class="${cls}" style="grid-row:${row};grid-column:${col}/span ${span}"`;
 function booth() {
   const show = (b) => filter === 'all' || (filter === 'done') === !!has(b.id);
   const t = me.teacher, list = t ? [...S.booths].sort((a, b) => b.count - a.count || a.id - b.id) : S.booths.filter(show), done = S.booths.filter((b) => has(b.id)).length;
-  return `<section class="pad">
+  return `<section class="panel">
     <h1>${t ? '부스 현황' : '부스 지도'}</h1>
     ${t ? '' : `<div class="seg" role="group" aria-label="부스 골라 보기">${[['all', `전체 ${S.booths.length}`], ['todo', `미참여 ${S.booths.length - done}`], ['done', `참여 ${done}`]].map(([k, t]) => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${t}</button>`).join('')}</div>`}
     ${Object.entries(ZONES).map(([key, z]) => [key, z, S.booths.filter((b) => b.zone === key)]).filter(([, , bs]) => bs.length).map(([, z, bs]) => `<h2 class="zone">${z.name}</h2><div class="plan">
       ${z.rooms.map(([t, r, c, s]) => `<div ${cell('room', r, c, s)}>${t}</div>`).join('')}
       ${bs.map((b) => `<button type="button" data-booth="${b.id}" ${cell(`stall c${b.crowd}${show(b) ? '' : ' off'}${has(b.id) ? ' got' : ''}`, b.row, b.col, b.span)}><small>${esc(b.place.replace(' 교실', ''))}</small><b>${boothName(b)}</b><small>${b.count}명 <span class="crowd">${CROWD[b.crowd]}</span></small></button>`).join('')}
     </div>`).join('')}
-    <p class="fine">${t ? '' : '빨간 테두리는 내가 다녀온 부스예요. '}인원은 지금까지 참여한 누적 수이고, 혼잡도는 부스 담당자가 알려줍니다.</p>
-    <h2>${t ? '참여 많은 순서' : { all: '모든 부스', todo: '아직 안 간 부스', done: '다녀온 부스' }[filter]}</h2>
+    <p class="fine">${t ? '' : '빨간 테두리는 내가 다녀온 부스예요. '}인원은 지금까지 참여한 누적 수이고, 혼잡도는 부스 담당자가 알려줍니다.</p></section>
+    <section class="panel"><h2>${t ? '참여 많은 순서' : { all: '모든 부스', todo: '아직 안 간 부스', done: '다녀온 부스' }[filter]}</h2>
     ${list.length ? list.map((b) => `<button type="button" class="row quiet" data-booth="${b.id}"><span><b>${esc(b.name)}</b>${esc(b.place)}${t ? `, ${b.count}명` : ''}</span>${has(b.id) ? seal(b, b.id, 'tiny') : `<em class="crowd c${b.crowd}">${CROWD[b.crowd]}</em>`}</button>`).join('')
       : `<p class="empty">${filter === 'done' ? '아직 받은 스탬프가 없어요. 부스에 참여하고 스탬프를 받아보세요.' : '모든 부스를 다녀왔어요.'}</p>`}
   </section>`;
@@ -68,14 +68,14 @@ function stage() {
   const at = S.acts.findIndex((a) => a.id === S.currentAct);
   const item = (a, i) => `<li class="${i === at ? 'now' : i < at ? 'past' : ''} ${a.kind}"><span class="num">${esc(a.start || a.num)}</span><div><b>${esc(a.title)}</b>${i === at ? `<em>${KIND[a.kind]}</em>` : ''}${a.team ? `<span>${esc(a.team)}</span>` : ''}${a.about ? `<p>${esc(a.about)}</p>` : ''}</div></li>`;
   const parts = [...new Set(S.acts.map((a) => a.part))];
-  return `<section class="pad"><h1>공연 순서</h1><p>행운권은 부스 스탬프를 ${S.goal}개 이상 모은 학생 중에서 뽑아요.</p>
-    ${parts.map((p) => `${p ? `<h2>${esc(p)}</h2>` : ''}<ol class="acts">${S.acts.map((a, i) => (a.part === p ? item(a, i) : '')).join('')}</ol>`).join('') || '<p class="empty">아직 등록된 공연이 없어요.</p>'}</section>`;
+  return `<section class="panel"><h1>공연 순서</h1>${S.acts.some((a) => a.kind === 'raffle') ? `<p>행운권은 부스 스탬프를 ${S.goal}개 이상 모은 학생 중에서 뽑아요.</p>` : ''}${S.acts.length ? '' : '<p class="empty">아직 등록된 공연이 없어요.</p>'}</section>
+    ${parts.map((p) => `<section class="panel">${p ? `<h2>${esc(p)}</h2>` : ''}<ol class="acts">${S.acts.map((a, i) => (a.part === p ? item(a, i) : '')).join('')}</ol></section>`).join('')}`;
 }
 
 function vote() {
   const offset = faceNo(S.rounds);
   const order = { open: 0, closed: 1, ready: 2 };
-  return `<section class="pad"><h1>복면가왕</h1><p>${me.teacher ? '이 휴대폰으로 라운드마다 한 표씩. 투표하면 바꿀 수 없어요.' : '한 사람이 한 표씩. 투표하면 바꿀 수 없어요.'}</p>
+  return `<section class="panel"><h1>복면가왕</h1><p>${me.teacher ? '이 휴대폰으로 라운드마다 한 표씩. 투표하면 바꿀 수 없어요.' : '한 사람이 한 표씩. 투표하면 바꿀 수 없어요.'}</p></section>
   ${[...S.rounds].sort((a, b) => order[a.status] - order[b.status] || a.id - b.id).map((r) => {
     const voted = me?.voted.includes(r.id), total = r.candidates.reduce((n, c) => n + (c.votes ?? 0), 0), top = Math.max(...r.candidates.map((c) => c.votes ?? 0), 0);
     const tie = r.candidates.filter((c) => c.votes === top).length > 1;
@@ -84,7 +84,7 @@ function vote() {
       ${r.candidates.length ? `<div class="duel">${r.candidates.map((c, i) => `<div class="singer${r.revealed && total && c.votes === top ? ' win' : ''}">${mask(offset.get(r.id) + i)}<b>${esc(c.name)}</b><p>${esc(c.note)}</p>
         ${r.revealed ? `<div class="bar"><i style="width:${total ? c.votes / total * 100 : 0}%"></i></div><strong>${c.votes}표${total && c.votes === top ? (tie ? ', 동점' : ', 승리') : ''}</strong>`
         : r.status === 'open' ? (voted ? (picks[`${me.id}:${r.id}`] === c.id ? '<strong class="mine">내가 고른 가면</strong>' : '') : `<button type="button" class="btn" data-vote="${r.id}:${c.id}">투표</button>`) : ''}</div>`).join('')}</div>` : '<p class="empty">참가자는 무대가 시작되면 알려드려요.</p>'}</article>`;
-  }).join('') || '<p class="empty">아직 등록된 라운드가 없어요.</p>'}</section>`;
+  }).join('') || '<p class="panel">아직 등록된 라운드가 없어요.</p>'}`;
 }
 
 function draw() {

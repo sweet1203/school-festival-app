@@ -1,5 +1,4 @@
 :root{--bg:#fff;--soft:#f4f3f6;--line:#dcd9e1;--ink:#1d1a26;--dim:#5e5968;--field:#ffd331;--field-ink:#1d1a26;--paper:#fff;--seal:#d92d24;--on-seal:#fff;--c0:#12725e;--c1:#8a5a00;--c2:#c2261e;--c0b:#dcf3ec;--c1b:#ffedb8;--c2b:#ffdcd8;color-scheme:light}
-@media(prefers-color-scheme:dark){.student{--bg:#17151d;--soft:#24212c;--line:#3b3745;--ink:#f4f1f7;--dim:#b3adbd;--field:#4a1613;--field-ink:#ffeedd;--paper:#24171a;--seal:#ff6a5c;--on-seal:#230705;--c0:#7fdcc3;--c1:#ffd27a;--c2:#ff9d93;--c0b:#17382f;--c1b:#3f3112;--c2b:#4a1d1a;color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
 html{height:100%;-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
@@ -90,3 +89,21 @@ form small{display:block;margin-top:5px;color:var(--dim);font-size:14px}dialog .
 /* 선생님 화면 */
 .teacher #scan{display:none}.teacher .tabs{grid-template-columns:repeat(4,1fr)}
 .now{display:block;text-decoration:none}.now .count{margin-top:0}.calm{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}.calm em{font-style:normal;font-weight:700}
+/* 학생·선생님 화면: 남색 밤하늘, 흰 상자, 검정 글씨. 눈은 snow.js */
+.student{--navy:#14264f;--bg:#fff;--soft:#edf2fb;--line:#cfd9ec;--ink:#111318;--dim:#4c5467;--field:#dce7fb;--field-ink:#111318;--seal:#c4202c;--on-seal:#fff;background:var(--navy);min-height:100dvh}
+#snow,#pile{position:fixed;left:0;width:100%;pointer-events:none}#snow{top:0;height:100%;z-index:0}#pile{bottom:calc(60px + env(safe-area-inset-bottom));height:60px;z-index:2}.out #pile{bottom:0}.student:has(input:focus) #pile{visibility:hidden}
+.student .top{position:relative;z-index:1;max-width:none;background:#fff;padding-inline:max(20px,calc((100vw - 520px)/2))}
+.student main{position:relative;z-index:1;padding:0 16px calc(120px + env(safe-area-inset-bottom))}.out main{padding-bottom:72px}
+.sky{position:relative;z-index:1;max-width:560px;height:104px;margin:auto;pointer-events:none}.out .sky{height:150px}
+.lights{position:absolute;top:0;left:50%;width:100vw;transform:translateX(-50%)}.out .lights{top:env(safe-area-inset-top)}
+.trees{position:absolute;left:24px;bottom:-1px;height:62px}.snowman{position:absolute;right:30px;bottom:-5px;height:90px}.out .trees{height:84px}.out .snowman{height:116px}
+.panel{display:block;background:#fff;color:var(--ink);border-radius:18px;padding:20px 18px;margin:0 0 14px}.panel>:last-child{margin-bottom:0}.panel h2:first-child{margin-top:0}.panel h1{font-size:30px}
+.panel .card{padding:0;margin-top:16px}.student .loading{background:#fff;border-radius:18px}.student .offline{position:relative;z-index:1}
+.panel.gate{min-height:0;padding:22px 20px 24px}.panel.gate h1{font-size:36px}.panel.won{border:4px solid var(--seal);box-shadow:none;clip-path:none}
+.student .btn{background:var(--navy);color:#fff}.student .btn.line{background:none;color:var(--ink)}
+.student .row{background:var(--soft);color:var(--ink)}.student .row.on{box-shadow:inset 0 0 0 2px var(--navy)}.student .row.hot{background:#fff;margin:0 0 14px;border-radius:18px;box-shadow:inset 0 0 0 3px var(--seal);padding:14px 18px}
+.student .row.on em,.student .row.hot em{background:var(--navy);color:#fff;padding:5px 11px;border-radius:8px}.student .row.hot em{background:var(--seal)}
+.student .seg [aria-pressed=true],.student .plan{background:var(--navy)}.student .seg [aria-pressed=true]{color:#fff}
+.student .acts{margin:0 -18px}.student .acts li{padding-inline:18px}.student .panel .acts:last-child{margin-bottom:-20px;overflow:hidden;border-radius:0 0 18px 18px}
+.student .round{background:#fff;border-radius:18px;padding:18px;margin:0 0 14px}.student .round.open{box-shadow:inset 0 0 0 3px var(--navy)}.student .singer{background:var(--soft)}
+.student .tabs{z-index:3;max-width:none;border:0;padding-inline:max(0px,calc((100vw - 560px)/2))}.student .tabs [aria-current]{color:var(--navy)}

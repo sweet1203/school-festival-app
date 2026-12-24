@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>학교 축제</title>
-<meta name="theme-color" content="#ffd331" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#4a1613" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#14264f">
 <link rel="icon" href="/icon.svg">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,9 +12,16 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="student out">
+<canvas id="snow" aria-hidden="true"></canvas>
 <header class="top"><span class="brand"><img id="mark" class="mark" alt="" hidden><strong id="title">학교 축제</strong></span><button id="who" class="chip" type="button"></button></header>
 <p id="offline" class="offline" hidden>연결이 끊겼어요. 마지막으로 받은 내용을 보여주고 있어요.</p>
+<div class="sky" aria-hidden="true">
+  <svg class="lights" width="100%" height="34"><defs><pattern id="bulbs" width="120" height="34" patternUnits="userSpaceOnUse"><path d="M0 3Q30 19 60 3" fill="none" stroke="#6f86bd" stroke-width="1.5"/><path d="M60 3Q90 19 120 3" fill="none" stroke="#6f86bd" stroke-width="1.5"/><g stroke="none"><ellipse cx="14" cy="14" rx="4" ry="5.500" fill="#e5484d"/><ellipse cx="44" cy="14" rx="4" ry="5.500" fill="#ffd66b"/><ellipse cx="74" cy="14" rx="4" ry="5.500" fill="#4cb782"/><ellipse cx="104" cy="14" rx="4" ry="5.500" fill="#fff"/></g></pattern></defs><rect width="100%" height="34" fill="url(#bulbs)"/></svg>
+  <svg class="trees" viewBox="0 0 120 80"><g><path d="M30 14L46 38H39L52 58H8L21 38H14z" fill="#2f7d5b"/><path d="M30 14L38 26Q30 31 22 26zM21 38Q30 44 39 38L42 43Q30 50 18 43z" fill="#fff"/><path d="M26 58h8v14h-8z" fill="#7a5540"/><path d="M30 4l2.400 5 5.500.7-4 3.800 1 5.500-4.900-2.700-4.900 2.700 1-5.500-4-3.800 5.500-.7z" fill="#ffd66b"/></g><g transform="translate(58 24) scale(.7)"><path d="M30 14L46 38H39L52 58H8L21 38H14z" fill="#256a4c"/><path d="M30 14L38 26Q30 31 22 26zM21 38Q30 44 39 38L42 43Q30 50 18 43z" fill="#fff"/><path d="M26 58h8v14h-8z" fill="#7a5540"/></g></svg>
+  <svg class="snowman" viewBox="0 0 100 112"><path d="M24 72L6 58M10 61L4 66M76 72L94 56M89 60L96 64" stroke="#7a5540" stroke-width="3.500" stroke-linecap="round" fill="none"/><circle cx="50" cy="82" r="29" fill="#fff"/><path d="M50 111a29 29 0 0 0 26-42 32 32 0 0 1-44 36 29 29 0 0 0 18 6z" fill="#dbe5f7"/><circle cx="50" cy="42" r="22" fill="#fff"/><path d="M30 57Q50 70 70 57L72 64Q50 77 28 64z" fill="#d3222f"/><path d="M62 64l8 20-9 3-6-20z" fill="#b51a26"/><path d="M29 31Q34 8 56 5 68 8 71 16L66 19Q70 25 71 31z" fill="#d3222f"/><rect x="26" y="27" width="48" height="9" rx="4.500" fill="#fff" stroke="#dbe5f7"/><circle cx="71" cy="18" r="5.500" fill="#fff"/><circle cx="42" cy="43" r="2.800" fill="#111"/><circle cx="58" cy="43" r="2.800" fill="#111"/><path d="M49 47l15 4-15 3z" fill="#f08a24"/><path d="M42 54Q46 58 51 57" stroke="#111" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="35" cy="50" r="3.500" fill="#f7b9bd"/><circle cx="48" cy="82" r="2.600" fill="#111"/><circle cx="48" cy="94" r="2.600" fill="#111"/></svg>
+</div>
 <main id="main"><p class="loading">축제 정보를 불러오는 중이에요.</p></main>
+<canvas id="pile" aria-hidden="true"></canvas>
 <nav class="tabs" aria-label="주 메뉴">
   <a href="#home" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</a>
   <a href="#booth" data-tab="booth"><svg viewBox="0 0 24 24"><path d="M4 9l2-5h12l2 5M4 9v11h16V9M4 9h16M9 9v3M15 9v3"/></svg>부스</a>
@@ -25,6 +31,7 @@
 </nav>
 <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <script src="/vendor/jsQR.js" defer></script>
+<script src="/snow.js" type="module"></script>
 <script src="/app.js" type="module"></script>
 </body>
 </html>

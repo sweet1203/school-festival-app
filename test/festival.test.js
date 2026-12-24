@@ -166,11 +166,9 @@ test('행운권: 스탬프를 채운 학생만, 정한 수만큼, 한 사람은 
   w = (await call('admin/draw', { act: acts[1] }, admin)).data.winners;
   assert.equal(w.length, 8); assert.equal(new Set(w.map((x) => x.id)).size, 8);
   assert.ok(w.every((x) => eligible.has(x.id)));
-  const winner = w.find((x) => !x.absent), loser = w.find((x) => x.absent);
-  assert.equal((await call('state', null, await login(winner.id))).data.me.won, true);
-  const seen = await call('state', null, await login(loser.id));
-  assert.equal(seen.data.me.won, false);
-  assert.ok(!JSON.stringify(seen.data.acts).includes('draws'), '추첨 인원은 학생에게 보내지 않는다');
+  const winner = w.find((x) => !x.absent);
+  const seen = await call('state', null, await login(winner.id));
+  assert.doesNotMatch(JSON.stringify(seen.data), /행운|추첨|raffle|draws|"won"|"goal"/, '깜짝 추첨이라 당첨된 학생에게도 알리지 않는다');
   // 추첨 순서는 관리자에게만 보인다. 추첨하는 동안 학생에게는 앞 공연이 끝난 것으로 보인다
   for (const [title, ord] of [['앞 공연', 1], ['뒤 공연', 9]]) await call('admin/act', { kind: 'act', title, ord }, admin);
   const front = (await call('admin', null, admin)).data.acts.find((a) => a.title === '앞 공연').id, look = async (id) => { await call('admin/settings', { currentAct: id }, admin); await settle(); return (await call('state', null, await login(winner.id))).data; };

@@ -26,15 +26,15 @@ const nickForm = () => `<form id="nick" class="card"><label for="nnick">닉네�
 
 const KIND = { act: '공연 중', vote: '진행 중' };
 function home() {
-  const n = me.stamps.length, left = Math.max(0, S.goal - n), at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.paused ? null : S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
+  const n = me.stamps.length, left = S.booths.length - n, at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.paused ? null : S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
   const done = open && me.voted.includes(open.id);
   const people = S.booths.reduce((sum, b) => sum + b.count, 0), calm = CROWD.map((_, i) => S.booths.filter((b) => b.crowd === i).length);
   return `${me.teacher ? `<section class="panel"><h1>지금 부스 현황</h1>${S.date ? `<p>${esc(S.date)}</p>` : ''}
-    <a class="card now" href="#booth"><span class="count"><b>${people}</b>명 누적 참여 <span>부스 ${S.booths.length}곳</span></span><span class="calm">${CROWD.map((t, i) => `<em class="crowd c${i}">${t} ${calm[i]}곳</em>`).join('')}</span></a></section>` : `${me.won ? '<section class="panel won" role="status"><h1>행운권에 당첨됐어요</h1><p>진행자가 부르면 무대 앞으로 나오세요.</p></section>' : ''}<section class="panel">
-    <h1>${me.won ? `스탬프 ${n}개를 모았어요` : left ? `행운권 추첨까지 ${left}개 남았어요` : '행운권 추첨 대상이에요'}</h1>
+    <a class="card now" href="#booth"><span class="count"><b>${people}</b>명 누적 참여 <span>부스 ${S.booths.length}곳</span></span><span class="calm">${CROWD.map((t, i) => `<em class="crowd c${i}">${t} ${calm[i]}곳</em>`).join('')}</span></a></section>` : `<section class="panel">
+    <h1>${!n ? '부스를 돌며 스탬프를 모아 보세요' : left > 0 ? `스탬프 ${n}개를 모았어요` : '모든 부스를 다녀왔어요'}</h1>
     ${S.date ? `<p>${esc(S.date)}</p>` : ''}
     <div class="card"><div class="slots">${S.booths.map((b, i) => `<button type="button" data-booth="${b.id}" class="slot" aria-label="${esc(b.name)}, ${has(b.id) ? '참여함' : '아직 안 함'}">${has(b.id) ? seal(b, i) : `<i>${esc(b.short)}</i>`}</button>`).join('')}</div>
-    <p class="count"><b>${n}</b> / ${S.booths.length}개 <span>${S.goal}개부터 자동 응모</span></p></div>
+    <p class="count"><b>${n}</b> / ${S.booths.length}개</p></div>
   </section>`}
   <section>
     ${S.notice ? `<p class="panel"><b>알림</b> ${esc(S.notice)}</p>` : ''}
@@ -65,7 +65,7 @@ function booth() {
 }
 
 function stage() {
-  const at = S.acts.findIndex((a) => a.id === S.currentAct), on = S.paused ? -1 : at; // 추첨하는 동안에는 진행 중인 공연이 없다
+  const at = S.acts.findIndex((a) => a.id === S.currentAct), on = S.paused ? -1 : at;
   const item = (a, i) => `<li class="${i === on ? 'now' : i <= at ? 'past' : ''} ${a.kind}"><span class="num">${esc(a.start || a.num)}</span><div><b>${esc(a.title)}</b>${i === on ? `<em>${KIND[a.kind]}</em>` : ''}${a.team ? `<span>${esc(a.team)}</span>` : ''}${a.about ? `<p>${esc(a.about)}</p>` : ''}</div></li>`;
   const parts = [...new Set(S.acts.map((a) => a.part))];
   return `<section class="panel"><h1>공연 순서</h1>${S.acts.length ? '' : '<p class="empty">아직 등록된 공연이 없어요.</p>'}</section>
@@ -167,8 +167,7 @@ async function stamp(code) {
     me = out.me;
     if (out.added) b.count = (b.count ?? 0) + 1;
     draw();
-    const left = S.goal - me.stamps.length;
-    openSheet(`<div class="stamped">${seal(b, b.id, `big${out.added ? ' press' : ''}`)}<h2 id="sheet-title">${esc(b.name)}</h2><p>${out.added ? (left > 0 ? `스탬프 ${me.stamps.length}개. 행운권 추첨까지 ${left}개 남았어요.` : `스탬프 ${me.stamps.length}개. 행운권 추첨 대상이에요.`) : '이미 스탬프를 받은 부스예요.'}</p><button type="button" class="btn wide" data-close>확인</button></div>`);
+    openSheet(`<div class="stamped">${seal(b, b.id, `big${out.added ? ' press' : ''}`)}<h2 id="sheet-title">${esc(b.name)}</h2><p>${out.added ? `지금까지 스탬프 ${me.stamps.length}개를 모았어요.` : '이미 스탬프를 받은 부스예요.'}</p><button type="button" class="btn wide" data-close>확인</button></div>`);
   } catch (e) {
     if (e.status === 401) { pending = code; signedOut(); } else if ($('.error', sheet) && sheet.open) errorIn(e.message);
     else openSheet(`<h2 id="sheet-title">스탬프를 받지 못했어요</h2><p>${esc(e.message)}</p><button type="button" class="btn wide" data-open="scan">다시 하기</button>`);

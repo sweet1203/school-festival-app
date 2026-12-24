@@ -69,10 +69,8 @@ label{display:block;font-weight:700;margin:14px 0 6px}input,textarea,select{widt
 @keyframes gone{to{opacity:0;transform:scale(.6)}}@keyframes shake{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-5px)}}@keyframes pop{from{opacity:0;transform:scale(.4)}}@keyframes fall{from{transform:none;opacity:1}to{transform:translateY(340px) rotate(500deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.drum,.bits{display:none}}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
-.acts .raffle b{color:var(--seal)}.acts .raffle{padding-block:9px}.acts .past.raffle b{color:inherit}
 .out .tabs,.out .top{display:none}.gate{min-height:100dvh;padding-top:max(8vh,env(safe-area-inset-top))}.gate h1{font-size:44px}.gate .card{padding:8px 18px 18px}.out main{padding-bottom:0}
 form small{display:block;margin-top:5px;color:var(--dim);font-size:14px}dialog .card{padding:0;margin:0 0 12px}dialog h3{margin:18px 0 0;font-size:17px}
-.won{background:var(--seal);color:var(--on-seal);padding:22px 20px;box-shadow:0 0 0 100vmax var(--seal);clip-path:inset(0 -100vmax)}.won p{margin:0}
 /* 운영 화면 */
 .winners{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:24px 0}.winners div{background:var(--field);border-radius:14px;padding:22px 16px;text-align:center}.winners b{display:block;font:400 34px/1.15 "Black Han Sans",sans-serif}.winners span{display:block;font-size:20px;margin:6px 0 12px}
 .acts40{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 12px}.item.on{background:var(--field);margin-inline:-12px;padding-inline:12px}
@@ -99,7 +97,7 @@ form small{display:block;margin-top:5px;color:var(--dim);font-size:14px}dialog .
 .trees{position:absolute;left:24px;bottom:-1px;height:62px}.snowman{position:absolute;right:30px;bottom:-5px;height:90px}.out .trees{height:84px}.out .snowman{height:116px}
 .panel{display:block;background:#fff;color:var(--ink);border-radius:18px;padding:20px 18px;margin:0 0 14px}.panel>:last-child{margin-bottom:0}.panel h2:first-child{margin-top:0}.panel h1{font-size:30px}
 .panel .card{padding:0;margin-top:16px}.student .loading{background:#fff;border-radius:18px}.student .offline{position:relative;z-index:1}
-.panel.gate{min-height:0;padding:22px 20px 24px}.panel.gate h1{font-size:36px}.panel.won{border:4px solid var(--seal);box-shadow:none;clip-path:none}
+.panel.gate{min-height:0;padding:22px 20px 24px}.panel.gate h1{font-size:36px}
 .student .btn{background:var(--navy);color:#fff}.student .btn.line{background:none;color:var(--ink)}
 .student .row{background:var(--soft);color:var(--ink)}.student .row.on{box-shadow:inset 0 0 0 2px var(--navy)}.student .row.hot{background:#fff;margin:0 0 14px;border-radius:18px;box-shadow:inset 0 0 0 3px var(--seal);padding:14px 18px}
 .student .row.on em,.student .row.hot em{background:var(--navy);color:#fff;padding:5px 11px;border-radius:8px}.student .row.hot em{background:var(--seal)}

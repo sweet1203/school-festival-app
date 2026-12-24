@@ -89,7 +89,7 @@ form small{display:block;margin-top:5px;color:var(--dim);font-size:14px}dialog .
 .now{display:block;text-decoration:none}.now .count{margin-top:0}.calm{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}.calm em{font-style:normal;font-weight:700}
 /* 학생·선생님 화면: 남색 밤하늘, 흰 상자, 검정 글씨. 눈은 snow.js */
 .student{--navy:#14264f;--bg:#fff;--soft:#edf2fb;--line:#cfd9ec;--ink:#111318;--dim:#4c5467;--field:#dce7fb;--field-ink:#111318;--seal:#c4202c;--on-seal:#fff;background:var(--navy);min-height:100dvh}
-#snow,#pile{position:fixed;left:0;width:100%;pointer-events:none}#snow{top:0;height:100%;z-index:0}#pile{bottom:calc(60px + env(safe-area-inset-bottom));height:60px;z-index:2}.out #pile{bottom:0}.student:has(input:focus) #pile{visibility:hidden}
+#snow,#pile{position:fixed;left:0;width:100%;pointer-events:none}#snow{top:0;height:100%;z-index:2}#pile{bottom:calc(60px + env(safe-area-inset-bottom));height:60px;z-index:2}.out #pile{bottom:0}.student:has(input:focus) #pile{visibility:hidden}
 .student .top{position:relative;z-index:1;max-width:none;background:#fff;padding-inline:max(20px,calc((100vw - 520px)/2))}
 .student main{position:relative;z-index:1;padding:0 16px calc(120px + env(safe-area-inset-bottom))}.out main{padding-bottom:72px}
 .sky{position:relative;z-index:1;max-width:560px;height:104px;margin:auto;pointer-events:none}.out .sky{height:150px}

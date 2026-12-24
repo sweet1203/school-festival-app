@@ -24,7 +24,7 @@ function draw() {
       ${r.status === 'open' ? btn('status', '투표 마감', `data-id="${r.id}" data-status="closed"`, 'go') : r.revealed ? '' : btn('status', r.status === 'closed' ? '다시 열기' : '투표 시작', `data-id="${r.id}" data-status="open"`, r.status === 'ready' ? 'go' : '')}
       ${r.status === 'closed' && !r.revealed ? btn('reveal', '결과 공개', `data-id="${r.id}"`, 'go') : ''}${btn('edit', '수정', `data-kind="round" data-id="${r.id}"`)}</div>${form('round', r.id)}`).join('')}
     <p>${btn('edit', '라운드 추가', 'data-kind="round" data-id="0"')}</p>${form('round', 0)}</section>
-  <section><h2>무대 진행</h2><p>지금 순서를 바꾸면 학생 화면에도 바로 표시됩니다. 추첨 인원은 이 화면에서만 보여요.</p>
+  <section><h2>무대 진행</h2><p>지금 순서를 바꾸면 학생 화면에도 바로 표시됩니다. 행운권 추첨은 이 화면에만 보이고 학생 순서표에는 나오지 않아요.</p>
     <p>${btn('next', '다음 순서로 넘기기', '', 'go')} ${s.currentAct !== '0' ? btn('current', '진행 표시 끄기', 'data-id="0"') : ''}</p>
     <div class="acts40">${D.acts.map((a) => { const won = D.winners.filter((w) => w.act === a.id && !w.absent).length; return `<div class="item ${a.id === Number(s.currentAct) ? 'on' : ''}"><div><b>${esc(a.num ? `${a.num}. ` : '')}${esc(a.title)}</b><small>${esc([a.part, a.start, a.team, a.kind === 'raffle' ? `${a.draws}명 추첨, ${won}명 뽑음` : ''].filter(Boolean).join(' / '))}</small></div>${a.kind === 'raffle' ? btn('raffle', '추첨 화면', `data-id="${a.id}"`, 'go') : ''}${a.id === Number(s.currentAct) ? '' : btn('current', '지금 순서', `data-id="${a.id}"`)}${btn('edit', '수정', `data-kind="act" data-id="${a.id}"`)}</div>${form('act', a.id)}`; }).join('')}</div>
     <p>${btn('edit', '순서 추가', 'data-kind="act" data-id="0"')}</p>${form('act', 0)}</section>

@@ -24,9 +24,9 @@ const studentGate = () => `<section class="panel gate">${logo ? `<img class="mar
 const renick = () => `<section class="panel gate"><h1>닉네임을 다시 정해 주세요</h1><p>전에 쓰던 닉네임은 사용할 수 없게 되었어요. 스탬프와 투표 기록은 그대로 있습니다.</p>${nickForm()}</section>`;
 const nickForm = () => `<form id="nick" class="card"><label for="nnick">닉네임</label><input id="nnick" name="nick" autocomplete="off" maxlength="8" placeholder="2~8자" required><p class="error" role="alert"></p><button class="btn wide">저장</button></form>`;
 
-const KIND = { act: '공연 중', raffle: '추첨 중', vote: '진행 중' };
+const KIND = { act: '공연 중', vote: '진행 중' };
 function home() {
-  const n = me.stamps.length, left = Math.max(0, S.goal - n), at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
+  const n = me.stamps.length, left = Math.max(0, S.goal - n), at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.paused ? null : S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
   const done = open && me.voted.includes(open.id);
   const people = S.booths.reduce((sum, b) => sum + b.count, 0), calm = CROWD.map((_, i) => S.booths.filter((b) => b.crowd === i).length);
   return `${me.teacher ? `<section class="panel"><h1>지금 부스 현황</h1>${S.date ? `<p>${esc(S.date)}</p>` : ''}
@@ -65,10 +65,10 @@ function booth() {
 }
 
 function stage() {
-  const at = S.acts.findIndex((a) => a.id === S.currentAct);
-  const item = (a, i) => `<li class="${i === at ? 'now' : i < at ? 'past' : ''} ${a.kind}"><span class="num">${esc(a.start || a.num)}</span><div><b>${esc(a.title)}</b>${i === at ? `<em>${KIND[a.kind]}</em>` : ''}${a.team ? `<span>${esc(a.team)}</span>` : ''}${a.about ? `<p>${esc(a.about)}</p>` : ''}</div></li>`;
+  const at = S.acts.findIndex((a) => a.id === S.currentAct), on = S.paused ? -1 : at; // 추첨하는 동안에는 진행 중인 공연이 없다
+  const item = (a, i) => `<li class="${i === on ? 'now' : i <= at ? 'past' : ''} ${a.kind}"><span class="num">${esc(a.start || a.num)}</span><div><b>${esc(a.title)}</b>${i === on ? `<em>${KIND[a.kind]}</em>` : ''}${a.team ? `<span>${esc(a.team)}</span>` : ''}${a.about ? `<p>${esc(a.about)}</p>` : ''}</div></li>`;
   const parts = [...new Set(S.acts.map((a) => a.part))];
-  return `<section class="panel"><h1>공연 순서</h1>${S.acts.some((a) => a.kind === 'raffle') ? `<p>행운권은 부스 스탬프를 ${S.goal}개 이상 모은 학생 중에서 뽑아요.</p>` : ''}${S.acts.length ? '' : '<p class="empty">아직 등록된 공연이 없어요.</p>'}</section>
+  return `<section class="panel"><h1>공연 순서</h1>${S.acts.length ? '' : '<p class="empty">아직 등록된 공연이 없어요.</p>'}</section>
     ${parts.map((p) => `<section class="panel">${p ? `<h2>${esc(p)}</h2>` : ''}<ol class="acts">${S.acts.map((a, i) => (a.part === p ? item(a, i) : '')).join('')}</ol></section>`).join('')}`;
 }
 

@@ -107,3 +107,5 @@ form small{display:block;margin-top:5px;color:var(--dim);font-size:14px}dialog .
 .student .acts{margin:0 -18px}.student .acts li{padding-inline:18px}.student .panel .acts:last-child{margin-bottom:-20px;overflow:hidden;border-radius:0 0 18px 18px}
 .student .round{background:#fff;border-radius:18px;padding:18px;margin:0 0 14px}.student .round.open{box-shadow:inset 0 0 0 3px var(--navy)}.student .singer{background:var(--soft)}
 .student .tabs{z-index:3;max-width:none;border:0;padding-inline:max(0px,calc((100vw - 560px)/2))}.student .tabs [aria-current]{color:var(--navy)}
+/* 로그인 화면: 쌓인 눈은 상자 뒤로 보내 버튼을 가리지 않게 하고, 로고는 제목 옆에 둔다 */
+.out #pile{z-index:0}.out .sky{height:132px}.panel.gate .mark{float:left;width:58px;height:58px;margin:0 12px 12px 0;box-shadow:none}.panel.gate .mark+h1{display:flex;align-items:center;min-height:58px;font-size:29px;margin-bottom:12px}.panel.gate>p{clear:both}

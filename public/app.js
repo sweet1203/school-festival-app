@@ -41,8 +41,8 @@ const nickForm = () => `<form id="nick" class="card"><label for="nnick">닉네�
 const DAY = '2026-12-29';
 const SCHEDULE = [
   ['08:40', '12:10', '부스 체험', '부스 탭을 참고해요!'],
-  ['12:10', '13:30', '점심시간', '밥 먹고 13시 30분까지 강당으로!!'],
-  ['13:30', '', '축제 공연', '나를 뽐낼 시간!'],
+  ['12:10', '13:10', '점심시간', '밥 먹고 13시 10분까지 강당으로!!'],
+  ['13:10', '', '축제 공연', '나를 뽐낼 시간!'],
 ];
 const TIMES = [['08:40', '09:50'], ['09:50', '11:00'], ['11:00', '12:10']]; // 부스 1·2·3타임, 70분씩
 const clock = () => { const t = new Date(Date.now() + 9 * 3_600_000).toISOString(); return [t.slice(0, 10), t.slice(11, 16)]; };
@@ -56,7 +56,7 @@ function schedule() {
   const at = day === DAY ? SCHEDULE.findIndex(([from, to]) => hm >= from && (!to || hm < to)) : -1;
   if (at === SCHEDULE.length - 1) return '<section class="panel sched"><a class="row on" href="#stage"><span><b>축제 공연</b>나를 뽐낼 시간!</span><em>지금</em></a></section>';
   return `<section class="panel sched"><h2>${day === DAY ? '오늘 일정' : '축제 일정'}</h2>${S.date ? `<p>${esc(S.date)}</p>` : ''}
-    ${at === 1 ? '<p class="call">13시 30분까지 강당으로!!</p>' : ''}
+    ${at === 1 ? '<p class="call">13시 10분까지 강당으로!!</p>' : ''}
     <ol>${SCHEDULE.map(([from, to, name, note], i) => `<li${i === at ? ' aria-current="time"' : ''}><span class="when">${from}<br>${to ? `~ ${to}` : '부터'}</span><span><b>${name}</b>${note}${i ? '' : '<button type="button" data-open="times">타임 시간표 보기</button>'}</span>${i === at ? '<em>지금</em>' : ''}</li>`).join('')}</ol></section>`;
 }
 

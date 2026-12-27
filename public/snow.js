@@ -33,6 +33,13 @@ function gust(dt) {
   clock += dt; if (clock >= GAP + BLOW) { clock = 0; side = -side; }
   return clock < GAP ? 0 : Math.sin(((clock - GAP) / BLOW) * Math.PI) ** 2;
 }
+// 트리와 눈사람 모자가 바람 방향으로 기울며 떨린다. data-sway는 '중심 x, 중심 y, 기우는 각도'
+const swaying = [...document.querySelectorAll('[data-sway]')].map((el) => [el, ...el.dataset.sway.split(' ').map(Number)]);
+let bent = false;
+function sway(g) {
+  if (!g && !bent) return; bent = g > 0;
+  swaying.forEach(([el, x, y, deg], i) => el.setAttribute('transform', `rotate(${(side * g * deg * (0.75 + 0.45 * Math.sin(clock * (calm.matches ? 4 : 8) + i * 1.3))).toFixed(2)} ${x} ${y})`));
+}
 // 쌓인 눈이 바람에 깎여 날아오른다
 function puff(g, floor) {
   for (let n = calm.matches ? 1 : 3; n--;) {
@@ -59,6 +66,7 @@ function tick(now) {
     a.globalAlpha = 0.6 + f.r / 12; a.beginPath(); a.arc(x, f.y, f.r, 0, 6.3); a.fill();
     if (g > 0.1) trail(x, f.y, f.r, wind * near * 0.055);
   }
+  sway(g);
   if (g > 0.15) { puff(g, floor); hit = true; }
   puffs = puffs.filter((p) => {
     p.life -= dt; p.x += (wind * p.u + side * 30) * dt; p.y -= p.up * dt; p.up -= 90 * dt;

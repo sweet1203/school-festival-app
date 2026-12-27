@@ -6,8 +6,8 @@ let S = null, me = null, pending = '', festival = '매화제', tab = 'home', fil
 const main = $('#main'), sheet = $('#sheet');
 let logo = localStorage.getItem('logo') ?? ''; // 학교 로고. 다음에 열 때 바로 보이도록 휴대폰에 남겨 둔다
 const picks = JSON.parse(localStorage.getItem('picks') || '{}'); // 내가 고른 가면은 이 휴대폰에만 남긴다
-// 화면 제목: 축제 이름만 매화색 글씨로 꾸민다. 이름 자체는 관리자 화면의 기본 설정에서 온다.
-const slogan = (name) => `<span class="fest">${esc(name)}<svg class="bloom" viewBox="-12 -12 24 24" aria-hidden="true"><circle cy="-5.800" r="4.900" transform="rotate(0)"/><circle cy="-5.800" r="4.900" transform="rotate(72)"/><circle cy="-5.800" r="4.900" transform="rotate(144)"/><circle cy="-5.800" r="4.900" transform="rotate(216)"/><circle cy="-5.800" r="4.900" transform="rotate(288)"/><circle r="2.600" fill="#ffd84a"/></svg></span>로 <span class="nb">행복한 하루</span>`;
+// 화면 제목: '매화제'는 눈 쌓인 글씨 그림으로 보여 준다. 관리자 화면에서 이름을 바꾸면 빨간 글씨로 나온다.
+const slogan = (name) => `<span class="nb">${name === '매화제' ? '<img class="logo" src="/logo.webp" width="551" height="207" alt="매화제">' : `<span class="fest">${esc(name)}</span>`}로</span> <span class="nb">행복한 하루</span>`;
 const boothName = (b) => esc(b.name).replace('♥', '♥<wbr>');
 const has = (id) => me?.stamps.includes(id);
 // 동그라미 안에 부스 이름 전체를 넣는다. 짧은 낱말은 한 줄로 묶고, 가장 긴 줄에 맞춰 글자 크기를 정한다.

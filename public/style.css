@@ -136,8 +136,7 @@ dialog .sched>p{margin:0 0 12px}dialog .sched li{min-height:60px}dialog .sched .
 @media(prefers-reduced-motion:reduce){.scene .snap{animation:tilt 2.4s ease-in-out infinite alternate!important}}
 .shot{position:relative;aspect-ratio:2.15;overflow:hidden;background:var(--c0b);border-radius:14px;margin:12px 0}.shot .scene{width:140%}
 .menu{list-style:none;margin:12px 0 0;padding:0}.menu li{display:flex;justify-content:space-between;gap:14px;padding:12px 2px;border-top:1px solid var(--line)}.menu b{font-size:17px}.menu span{text-align:right;font-weight:700}.menu small{display:block;font-weight:400;font-size:14px;color:var(--dim)}
-/* 제목: 매화색 글씨와 매화꽃 */
-.fest{position:relative;display:inline-block;font-family:"Yeon Sung","Black Han Sans",sans-serif;font-size:1.32em;line-height:1;letter-spacing:.01em;padding-right:.34em;margin-right:-.08em;background:linear-gradient(100deg,#b3124f,#e8447c 55%,#c21f5e);-webkit-background-clip:text;background-clip:text;color:transparent}
-.fest .bloom{position:absolute;right:0;top:-.12em;width:.42em;height:.42em;fill:#f27aa5}.nb{white-space:nowrap}
+/* 제목: 눈 쌓인 빨간 글씨 */
+.logo{display:inline-block;height:1.85em;width:auto;vertical-align:-.42em;margin:0 .08em .1em 0}.fest{color:#d01f2e}.nb{white-space:nowrap}
 .top strong{line-height:1.25}.top .brand{min-width:0}.top .chip{flex:none;white-space:nowrap;padding:0 13px;font-size:15px}
 @media(max-width:350px){.top .mark{display:none}}

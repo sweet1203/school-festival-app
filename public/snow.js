@@ -44,12 +44,12 @@ function sway(g) {
 function puff(g, floor) {
   for (let n = calm.matches ? 1 : 3; n--;) {
     const i = Math.floor(Math.random() * heap.length); if (Math.random() > g || heap[i] < 6 || puffs.length > 90) continue;
-    puffs.push({ x: i * STEP, y: floor - heap[i], r: 1 + Math.random() * 2, u: 0.5 + Math.random() * 0.7, up: 60 + Math.random() * 170, life: 1.6 });
+    puffs.push({ x: i * STEP, y: floor - heap[i], r: 1 + Math.random() * 2, u: 0.5 + Math.random() * 0.7, up: 25 + Math.random() * 45, life: 1.6 });
     for (let d = -3; d <= 3; d++) if (heap[i + d]) heap[i + d] = Math.max(4, heap[i + d] - 0.5);
   }
 }
 // 바람에 날릴 때 눈송이 뒤로 남는 짧은 꼬리
-function trail(x, y, r, len) { a.globalAlpha *= 0.55; a.beginPath(); a.moveTo(x, y - r); a.lineTo(x - len, y - len * side * 0.12); a.lineTo(x, y + r); a.fill(); }
+function trail(x, y, r, dx, dy) { a.globalAlpha *= 0.55; a.beginPath(); a.moveTo(x, y - r); a.lineTo(x - dx, y - dy); a.lineTo(x, y + r); a.fill(); }
 function tick(now) {
   frame = requestAnimationFrame(tick);
   if (now - last < 32) return; // 배터리를 아끼려고 초당 30번만 그린다
@@ -59,19 +59,20 @@ function tick(now) {
   a.clearRect(0, 0, W, H); a.fillStyle = '#d2e0f9';
   for (const f of flakes) {
     const near = 0.45 + f.r / 5; // 큰 눈송이일수록 가까이 있어서 더 빨리 날린다
-    f.w += dt * (1 + g * 5); f.x += wind * near * dt; f.y += (f.v * (1 - g * 0.6) + Math.sin(f.w * 1.7) * g * 190) * dt;
+    const fall = f.v * (1 + g * 0.8); // 바람이 불어도 위로 뜨지 않고, 내려오던 그대로 비스듬히 날린다
+    f.w += dt * (1 - g); f.x += wind * near * dt; f.y += fall * dt;
     if (f.x < -20) f.x += W + 40; else if (f.x > W + 20) f.x -= W + 40;
     const x = f.x + Math.sin(f.w) * f.s;
     if (f.y > floor - (heap[Math.round(x / STEP)] ?? 0)) { land(x); hit = true; Object.assign(f, flake()); continue; }
     a.globalAlpha = 0.6 + f.r / 12; a.beginPath(); a.arc(x, f.y, f.r, 0, 6.3); a.fill();
-    if (g > 0.1) trail(x, f.y, f.r, wind * near * 0.055);
+    if (g > 0.1) trail(x, f.y, f.r, wind * near * 0.055, fall * 0.055);
   }
   sway(g);
   if (g > 0.15) { puff(g, floor); hit = true; }
   puffs = puffs.filter((p) => {
-    p.life -= dt; p.x += (wind * p.u + side * 30) * dt; p.y -= p.up * dt; p.up -= 90 * dt;
+    p.life -= dt; p.x += (wind * p.u + side * 30) * dt; p.y -= p.up * dt; p.up = Math.max(0, p.up - 40 * dt);
     if (p.life <= 0) return false;
-    a.globalAlpha = Math.min(0.9, p.life); a.beginPath(); a.arc(p.x, p.y, p.r, 0, 6.3); a.fill(); trail(p.x, p.y, p.r, wind * p.u * 0.05); return true;
+    a.globalAlpha = Math.min(0.9, p.life); a.beginPath(); a.arc(p.x, p.y, p.r, 0, 6.3); a.fill(); trail(p.x, p.y, p.r, wind * p.u * 0.05, -p.up * 0.05); return true;
   });
   if (hit) drawPile();
 }

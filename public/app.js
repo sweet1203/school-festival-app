@@ -6,6 +6,8 @@ let S = null, me = null, pending = '', festival = '매화제', tab = 'home', fil
 const main = $('#main'), sheet = $('#sheet');
 let logo = localStorage.getItem('logo') ?? ''; // 학교 로고. 다음에 열 때 바로 보이도록 휴대폰에 남겨 둔다
 const picks = JSON.parse(localStorage.getItem('picks') || '{}'); // 내가 고른 가면은 이 휴대폰에만 남긴다
+// 화면 제목: 축제 이름만 매화색 글씨로 꾸민다. 이름 자체는 관리자 화면의 기본 설정에서 온다.
+const slogan = (name) => `<span class="fest">${esc(name)}<svg class="bloom" viewBox="-12 -12 24 24" aria-hidden="true"><circle cy="-5.800" r="4.900" transform="rotate(0)"/><circle cy="-5.800" r="4.900" transform="rotate(72)"/><circle cy="-5.800" r="4.900" transform="rotate(144)"/><circle cy="-5.800" r="4.900" transform="rotate(216)"/><circle cy="-5.800" r="4.900" transform="rotate(288)"/><circle r="2.600" fill="#ffd84a"/></svg></span>로 <span class="nb">행복한 하루</span>`;
 const boothName = (b) => esc(b.name).replace('♥', '♥<wbr>');
 const has = (id) => me?.stamps.includes(id);
 // 동그라미 안에 부스 이름 전체를 넣는다. 짧은 낱말은 한 줄로 묶고, 가장 긴 줄에 맞춰 글자 크기를 정한다.
@@ -25,11 +27,11 @@ const seal = (b, i = b.id, extra = '') => `<span class="seal ${extra}" style="--
 
 /* ── 화면 ── */
 const gate = () => (asTeacher ? teacherGate() : studentGate());
-const teacherGate = () => `<section class="panel gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>선생님 화면입니다. 부스 현황과 공연 순서를 보고 복면가왕에 투표하세요.</p>
+const teacherGate = () => `<section class="panel gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1><span>${slogan(festival)}</span></h1><p>선생님 화면입니다. 부스 현황과 공연 순서를 보고 복면가왕에 투표하세요.</p>
   <form id="teacher-login" class="card"><label for="tid">선생님 공통 아이디</label><input id="tid" name="id" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required>
     <label for="tpin">비밀번호</label><input id="tpin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required><small>여러 선생님이 같은 아이디로 동시에 들어올 수 있어요.</small>
     <p class="error" role="alert"></p><button class="btn wide">들어가기</button></form></section>`;
-const studentGate = () => `<section class="panel gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1>${esc(festival)}</h1><p>로그인하고 부스 스탬프, 공연 순서, 복면가왕 투표를 시작하세요.</p>
+const studentGate = () => `<section class="panel gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1><span>${slogan(festival)}</span></h1><p>로그인하고 부스 스탬프, 공연 순서, 복면가왕 투표를 시작하세요.</p>
   <form id="login" class="card"><label for="sid">학번</label><input id="sid" name="id" inputmode="numeric" autocomplete="username" maxlength="8" required>
     <label for="snick">닉네임</label><input id="snick" name="nick" autocomplete="off" maxlength="8" placeholder="2~8자"><small>처음 한 번만 정해요. 다시 로그인할 때는 비워도 됩니다. 욕설은 쓸 수 없어요.</small>
     <label for="spin">비밀번호 4자리</label><input id="spin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" required><small>리로스쿨에서 받은 번호를 입력하세요.</small>
@@ -143,7 +145,7 @@ function vote() {
 function draw() {
   const inside = S && me?.nick, html = me && !me.nick ? renick() : inside ? { home, booth, stage, vote }[tab]() : gate();
   document.body.classList.toggle('out', !inside); document.body.classList.toggle('home', !!inside && tab === 'home'); document.body.classList.toggle('teacher', !!me?.teacher);
-  $('#title').textContent = document.title = S?.title ?? festival;
+  document.title = S?.title ?? festival; if ($('#title').dataset.name !== document.title) { $('#title').innerHTML = slogan(document.title); $('#title').dataset.name = document.title; }
   $('#who').textContent = me?.nick ?? '';
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.tab === tab);
   if (html === drawn) return;

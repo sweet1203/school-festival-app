@@ -107,3 +107,8 @@ form small{display:block;margin-top:5px;color:var(--dim);font-size:14px}dialog .
 .student .tabs{z-index:3;max-width:none;border:0;padding-inline:max(0px,calc((100vw - 560px)/2))}.student .tabs [aria-current]{color:var(--navy)}
 /* 로그인 화면: 쌓인 눈은 상자 뒤로 보내 버튼을 가리지 않게 하고, 로고는 제목 옆에 둔다 */
 .out #pile{z-index:0}.out .sky{height:132px}.panel.gate .mark{float:left;width:58px;height:58px;margin:0 12px 12px 0;box-shadow:none}.panel.gate .mark+h1{display:flex;align-items:center;min-height:58px;font-size:29px;margin-bottom:12px}.panel.gate>p{clear:both}
+/* 홈 화면 축제 일정 */
+.sched h2{margin-bottom:2px}.sched>p{margin:0 0 12px;color:var(--dim)}.sched>.call{background:var(--seal);color:#fff;border-radius:12px;padding:14px;font-size:20px;font-weight:700;text-align:center}
+.sched ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}.sched li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.4}
+.sched li b{display:block;font-size:18px}.sched .when{font-weight:700;font-variant-numeric:tabular-nums}.sched li[aria-current]{box-shadow:inset 0 0 0 2px var(--navy)}.sched li em{font-style:normal;font-weight:700;background:var(--navy);color:#fff;padding:5px 11px;border-radius:8px}
+.sched .row{margin:0}

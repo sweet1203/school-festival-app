@@ -37,15 +37,31 @@ const studentGate = () => `<section class="panel gate">${logo ? `<img class="mar
 const renick = () => `<section class="panel gate"><h1>닉네임을 다시 정해 주세요</h1><p>전에 쓰던 닉네임은 사용할 수 없게 되었어요. 스탬프와 투표 기록은 그대로 있습니다.</p>${nickForm()}</section>`;
 const nickForm = () => `<form id="nick" class="card"><label for="nnick">닉네임</label><input id="nnick" name="nick" autocomplete="off" maxlength="8" placeholder="2~8자" required><p class="error" role="alert"></p><button class="btn wide">저장</button></form>`;
 
+// 축제 일정. 시간은 한국 시간이고, '지금' 표시는 축제 날에만 나온다. 축제가 지나면 카드를 숨긴다.
+const DAY = '2026-12-29';
+const SCHEDULE = [
+  ['08:40', '12:10', '부스 체험', '각 반 교실'],
+  ['12:10', '13:10', '점심시간', '밥 먹고 1시 10분까지 강당으로 오세요'],
+  ['13:10', '', '강당 공연', '1시 10분까지 입장하고, 모두 모이면 시작해요'],
+];
+function schedule() {
+  const t = new Date(Date.now() + 9 * 3_600_000).toISOString(), day = t.slice(0, 10), hm = t.slice(11, 16);
+  if (day > DAY) return '';
+  const at = day === DAY ? SCHEDULE.findIndex(([from, to]) => hm >= from && (!to || hm < to)) : -1;
+  if (at === SCHEDULE.length - 1) return '<section class="panel sched"><a class="row on" href="#stage"><span><b>강당 공연</b>부스 체험은 끝났어요. 강당으로 오세요</span><em>지금</em></a></section>';
+  return `<section class="panel sched"><h2>${day === DAY ? '오늘 일정' : '축제 일정'}</h2>${S.date ? `<p>${esc(S.date)}</p>` : ''}
+    ${at === 1 ? '<p class="call">1시 10분까지 강당으로 오세요!</p>' : ''}
+    <ol>${SCHEDULE.map(([from, to, name, note], i) => `<li${i === at ? ' aria-current="time"' : ''}><span class="when">${from}<br>${to ? `~ ${to}` : '부터'}</span><span><b>${name}</b>${note}</span>${i === at ? '<em>지금</em>' : ''}</li>`).join('')}</ol></section>`;
+}
+
 const KIND = { act: '공연 중', vote: '진행 중' };
 function home() {
   const n = me.stamps.length, left = S.booths.length - n, at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.paused ? null : S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
   const done = open && me.voted.includes(open.id);
   const people = S.booths.reduce((sum, b) => sum + b.count, 0), calm = CROWD.map((_, i) => S.booths.filter((b) => b.crowd === i).length);
-  return `${me.teacher ? `<section class="panel"><h1>지금 부스 현황</h1>${S.date ? `<p>${esc(S.date)}</p>` : ''}
+  return `${schedule()}${me.teacher ? `<section class="panel"><h1>지금 부스 현황</h1>
     <a class="card now" href="#booth"><span class="count"><b>${people}</b>명 누적 참여 <span>부스 ${S.booths.length}곳</span></span><span class="calm">${CROWD.map((t, i) => `<em class="crowd c${i}">${t} ${calm[i]}곳</em>`).join('')}</span></a></section>` : `<section class="panel">
     <h1>${!n ? '부스를 돌며 스탬프를 모아 보세요' : left > 0 ? `스탬프 ${n}개를 모았어요` : '모든 부스를 다녀왔어요'}</h1>
-    ${S.date ? `<p>${esc(S.date)}</p>` : ''}
     <div class="card"><div class="slots">${S.booths.map((b, i) => `<button type="button" data-booth="${b.id}" class="slot" aria-label="${esc(b.name)}, ${has(b.id) ? '참여함' : '아직 안 함'}">${has(b.id) ? seal(b, i) : `<i>${label(b.name)}</i>`}</button>`).join('')}</div>
     <p class="count"><b>${n}</b> / ${S.booths.length}개</p></div>
   </section>`}

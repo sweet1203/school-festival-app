@@ -48,6 +48,8 @@ const SCHEDULE = [
 ];
 const TIMES = [['08:40', '09:50'], ['09:50', '11:00'], ['11:00', '12:10']]; // 부스 1·2·3타임, 70분씩
 const clock = () => { const t = new Date(Date.now() + 9 * 3_600_000).toISOString(); return [t.slice(0, 10), t.slice(11, 16)]; };
+const LUNCH = ['참치마요덮밥', '김치콩나물국', '뉴진면분모자떡볶이', '도토리묵야채무침', '겉바속쫄핫도그/케찹', '배추김치', '카프리썬']; // 축제날 급식
+const lunchSheet = () => openSheet(`<h2 id="sheet-title">축제날 급식</h2><p>12월 29일 화요일, 12:10 ~ 13:10</p><ul class="menu">${LUNCH.map((x) => `<li><b>${x}</b></li>`).join('')}</ul>`);
 function timesSheet() {
   const [day, hm] = clock();
   openSheet(`<h2 id="sheet-title">부스 타임 시간표</h2><div class="sched"><p>한 타임은 70분이에요.</p><ol>${TIMES.map(([from, to], i) => { const on = day === DAY && hm >= from && hm < to; return `<li${on ? ' aria-current="time"' : ''}><b>${i + 1}타임</b><span class="when">${from} ~ ${to}</span>${on ? '<em>지금</em>' : ''}</li>`; }).join('')}</ol></div>`);
@@ -59,7 +61,7 @@ function schedule() {
   if (at === SCHEDULE.length - 1) return '<section class="panel sched"><a class="row on" href="#stage"><span><b>축제 공연</b>나를 뽐낼 시간!</span><em>지금</em></a></section>';
   return `<section class="panel sched"><h2>${day === DAY ? '오늘 일정' : '축제 일정'}</h2>${S.date ? `<p>${esc(S.date)}</p>` : ''}
     ${at === 1 ? '<p class="call">13시 10분까지 강당으로!!</p>' : ''}
-    <ol>${SCHEDULE.map(([from, to, name, note], i) => `<li${i === at ? ' aria-current="time"' : ''}><span class="when">${from}<br>${to ? `~ ${to}` : '부터'}</span><span><b>${name}</b>${note}${i ? '' : '<button type="button" data-open="times">타임 시간표 보기</button>'}</span>${i === at ? '<em>지금</em>' : ''}</li>`).join('')}</ol></section>`;
+    <ol>${SCHEDULE.map(([from, to, name, note], i) => `<li${i === at ? ' aria-current="time"' : ''}><span class="when">${from}<br>${to ? `~ ${to}` : '부터'}</span><span><b>${name}</b>${note}${['<button type="button" data-open="times">타임 시간표 보기</button>', '<button type="button" data-open="lunch">급식 보기</button>'][i] ?? ''}</span>${i === at ? '<em>지금</em>' : ''}</li>`).join('')}</ol></section>`;
 }
 
 const KIND = { act: '공연 중', vote: '진행 중' };
@@ -252,6 +254,7 @@ document.addEventListener('click', (e) => {
   const d = t.dataset;
   if (t.id === 'scan' || d.open === 'scan') scanSheet();
   else if (d.open === 'times') timesSheet();
+  else if (d.open === 'lunch') lunchSheet();
   else if (d.open === 'menu') menuSheet();
   else if (d.open === 'photo') photoSheet();
   else if (t.id === 'who') openSheet(me.teacher ? '<h2 id="sheet-title">선생님</h2><p>공통 아이디로 들어왔어요. 투표는 휴대폰마다 라운드별로 한 번 할 수 있습니다.</p><button type="button" class="btn wide line" id="logout">로그아웃</button>' : `<h2 id="sheet-title">${esc(me.nick)}</h2><p>학번 ${esc(me.id)}, 스탬프 ${me.stamps.length}개</p><h3>닉네임 바꾸기</h3>${nickForm()}<button type="button" class="btn wide line" id="logout">로그아웃</button>`);

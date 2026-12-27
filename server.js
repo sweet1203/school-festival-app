@@ -6,7 +6,7 @@ import { ROOT } from './lib/config.js';
 import { handle } from './lib/api.js';
 
 const PUBLIC = path.join(ROOT, 'public');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const PORT = Number(process.env.PORT ?? 4173), HOST = process.env.HOST ?? '127.0.0.1';
 
 http.createServer(async (req, res) => {

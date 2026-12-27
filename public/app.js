@@ -1,8 +1,8 @@
 import { $, api, esc, CROWD, mask, faceNo, announce } from './common.js';
 
 // 배치도를 받으면 여기에 층 이름과 교실이 아닌 칸(계단 등)을 넣는다. rooms: [이름, 줄, 시작 칸, 너비]
-const ZONES = { g1: { name: '1학년 교실', rooms: [] }, g2: { name: '2학년 교실', rooms: [] }, etc: { name: '그 밖의 장소', rooms: [] } };
-let S = null, me = null, pending = '', festival = '매화제', tab = 'home', filter = 'all', drawn = '', busy = false, timer = 0, asTeacher = location.hash === '#teacher';
+const ZONES = { g1: { name: '1학년 교실', floor: 1, rooms: [] }, g2: { name: '2학년 교실', floor: 2, rooms: [] }, etc: { name: '그 밖의 장소', floor: 2, rooms: [] } };
+let S = null, me = null, pending = '', festival = '매화제', tab = 'home', filter = 'all', floor = 1, drawn = '', busy = false, timer = 0, asTeacher = location.hash === '#teacher';
 const main = $('#main'), sheet = $('#sheet');
 let logo = localStorage.getItem('logo') ?? ''; // 학교 로고. 다음에 열 때 바로 보이도록 휴대폰에 남겨 둔다
 const picks = JSON.parse(localStorage.getItem('picks') || '{}'); // 내가 고른 가면은 이 휴대폰에만 남긴다
@@ -81,21 +81,39 @@ function home() {
   </div></section>`;
 }
 
+// 스탬프 없이 안내만 하는 곳. 관리자 화면이 아니라 여기에서 고친다.
+const MENU = [
+  ['아이스티(망고)', '500원', '망고추가 1,000원'], ['딸기라떼', '700원'], ['핫초코', '500원', '아이스초코 600원'], ['레몬에이드', '500원'],
+  ['붕어빵', '1개 300원', '3개 700원'], ['호빵', '1개 900원'], ['어묵', '1개 300원'],
+];
+const LABS = [['과학1실', '물리실', ['AR 사격', '모션스포츠']], ['과학2실', '화학실', ['직업<wbr>전문학교 부스']], ['과학3실', '생명과학실', ['직업<wbr>전문학교 부스']]];
+const STAR = '<svg viewBox="-12 -12 24 24"><path d="M0-10Q1.600-1.600 10 0 1.600 1.600 0 10-1.600 1.600-10 0-1.600-1.600 0-10z" fill="#ffd84a" stroke="#14264f" stroke-width="1.500" stroke-linejoin="round"/></svg>';
+const photoScene = `<span class="scene" aria-hidden="true"><img class="tree" src="/photo/tree.webp" alt=""><img class="snap a" src="/photo/cam1.webp" alt=""><img class="snap b" src="/photo/cam2.webp" alt="">${[[17.4, 29.6, 2.7, 0], [33.9, 14.6, 2.1, -0.7], [52.5, 26.2, 2.4, -1.3], [64, 46.8, 2, -0.4]].map(([x, y, w, d]) => `<i style="left:${x}%;top:${y}%;width:${w}%;animation-delay:${d}s">${STAR}</i>`).join('')}</span>`;
+const PLACES = {
+  1: () => `<h2 class="zone">2030그린나래 교실</h2><div class="plan"><button type="button" class="spot photo" data-open="photo">${photoScene}<span class="name"><small>2030그린나래</small><b>포토부스</b></span></button></div>`,
+  2: () => `<h2 class="zone">무한상상실</h2><div class="plan"><button type="button" class="spot" data-open="menu"><b>학생회 카페</b><span class="more">메뉴 보기</span></button></div>
+    <h2 class="zone">과학실</h2><div class="plan">${LABS.map(([room, sub, what]) => `<div class="spot lab"><small>${room}<br>(${sub})</small><b>${what.join('<br>')}</b></div>`).join('')}</div>`,
+};
+const menuSheet = () => openSheet(`<h2 id="sheet-title">학생회 카페 메뉴</h2><p>2층 무한상상실</p><ul class="menu">${MENU.map(([name, price, more]) => `<li><b>${name}</b><span>${price}${more ? `<small>${more}</small>` : ''}</span></li>`).join('')}</ul>`);
+const photoSheet = () => openSheet(`<h2 id="sheet-title">포토부스</h2><p>1층 2030그린나래 교실</p><div class="shot">${photoScene}</div><p>큰 트리와 선물상자 앞에서 사진을 찍어요!</p>`);
 const cell = (cls, row, col, span) => `class="${cls}" style="grid-row:${row};grid-column:${col}/span ${span}"`;
 function booth() {
   const show = (b) => filter === 'all' || (filter === 'done') === !!has(b.id);
-  const t = me.teacher, list = t ? [...S.booths].sort((a, b) => b.count - a.count || a.id - b.id) : S.booths.filter(show), done = S.booths.filter((b) => has(b.id)).length;
+  const here = S.booths.filter((b) => (ZONES[b.zone]?.floor ?? 2) === floor);
+  const t = me.teacher, list = t ? [...S.booths].sort((a, b) => b.count - a.count || a.id - b.id) : here.filter(show), done = here.filter((b) => has(b.id)).length;
   return `<section class="panel">
     <h1>${t ? '부스 현황' : '부스 지도'}</h1>
-    ${t ? '' : `<div class="seg" role="group" aria-label="부스 골라 보기">${[['all', `전체 ${S.booths.length}`], ['todo', `미참여 ${S.booths.length - done}`], ['done', `참여 ${done}`]].map(([k, t]) => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${t}</button>`).join('')}</div>`}
-    ${Object.entries(ZONES).map(([key, z]) => [key, z, S.booths.filter((b) => b.zone === key)]).filter(([, , bs]) => bs.length).map(([, z, bs]) => `<h2 class="zone">${z.name}</h2><div class="plan">
+    <div class="seg floors" role="group" aria-label="층 고르기">${[1, 2].map((n) => `<button type="button" data-floor="${n}" aria-pressed="${floor === n}">${n}층</button>`).join('')}</div>
+    ${t ? '' : `<div class="seg" role="group" aria-label="부스 골라 보기">${[['all', `전체 ${here.length}`], ['todo', `미참여 ${here.length - done}`], ['done', `참여 ${done}`]].map(([k, t]) => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${t}</button>`).join('')}</div>`}
+    ${Object.entries(ZONES).map(([key, z]) => [key, z, here.filter((b) => b.zone === key)]).filter(([, , bs]) => bs.length).map(([, z, bs]) => `<h2 class="zone">${z.name}</h2><div class="plan">
       ${z.rooms.map(([t, r, c, s]) => `<div ${cell('room', r, c, s)}>${t}</div>`).join('')}
       ${bs.map((b) => `<button type="button" data-booth="${b.id}" ${cell(`stall c${b.crowd}${show(b) ? '' : ' off'}${has(b.id) ? ' got' : ''}`, b.row, b.col, b.span)}><small>${esc(b.place.replace(' 교실', ''))}</small><b>${boothName(b)}</b><small>${b.count}명 <span class="crowd">${CROWD[b.crowd]}</span></small></button>`).join('')}
     </div>`).join('')}
+    ${PLACES[floor]()}
     <p class="fine">${t ? '' : '빨간 테두리는 내가 다녀온 부스예요. '}인원은 지금까지 참여한 누적 수이고, 혼잡도는 부스 담당자가 알려줍니다.</p></section>
-    <section class="panel"><h2>${t ? '참여 많은 순서' : { all: '모든 부스', todo: '아직 안 간 부스', done: '다녀온 부스' }[filter]}</h2>
+    <section class="panel"><h2>${t ? '참여 많은 순서' : `${floor}층 ${{ all: '모든 부스', todo: '아직 안 간 부스', done: '다녀온 부스' }[filter]}`}</h2>
     ${list.length ? list.map((b) => `<button type="button" class="row quiet" data-booth="${b.id}"><span><b>${esc(b.name)}</b>${esc(b.place)}${t ? `, ${b.count}명` : ''}</span>${has(b.id) ? seal(b, b.id, 'tiny') : `<em class="crowd c${b.crowd}">${CROWD[b.crowd]}</em>`}</button>`).join('')
-      : `<p class="empty">${filter === 'done' ? '아직 받은 스탬프가 없어요. 부스에 참여하고 스탬프를 받아보세요.' : '모든 부스를 다녀왔어요.'}</p>`}
+      : `<p class="empty">${filter === 'done' ? '이 층에서 받은 스탬프가 아직 없어요. 부스에 참여하고 스탬프를 받아보세요.' : '이 층의 부스를 모두 다녀왔어요.'}</p>`}
   </section>`;
 }
 
@@ -129,7 +147,7 @@ function draw() {
   $('#who').textContent = me?.nick ?? '';
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.tab === tab);
   if (html === drawn) return;
-  const key = document.activeElement?.closest?.('main [data-booth], main [data-filter], main [data-vote]')?.dataset;
+  const key = document.activeElement?.closest?.('main [data-booth], main [data-floor], main [data-filter], main [data-vote]')?.dataset;
   drawn = main.innerHTML = html;
   if (key) { const [k, v] = Object.entries(key)[0]; main.querySelector(`[data-${k}="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); }
 }
@@ -228,12 +246,15 @@ async function cast(btn, round, candidate) {
 
 /* ── 입력 ── */
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-booth],[data-filter],[data-vote],[data-cast],[data-open],#scan,#who'); if (!t) return;
+  const t = e.target.closest('[data-booth],[data-floor],[data-filter],[data-vote],[data-cast],[data-open],#scan,#who'); if (!t) return;
   const d = t.dataset;
   if (t.id === 'scan' || d.open === 'scan') scanSheet();
-  else if (t.dataset.open === 'times') timesSheet();
+  else if (d.open === 'times') timesSheet();
+  else if (d.open === 'menu') menuSheet();
+  else if (d.open === 'photo') photoSheet();
   else if (t.id === 'who') openSheet(me.teacher ? '<h2 id="sheet-title">선생님</h2><p>공통 아이디로 들어왔어요. 투표는 휴대폰마다 라운드별로 한 번 할 수 있습니다.</p><button type="button" class="btn wide line" id="logout">로그아웃</button>' : `<h2 id="sheet-title">${esc(me.nick)}</h2><p>학번 ${esc(me.id)}, 스탬프 ${me.stamps.length}개</p><h3>닉네임 바꾸기</h3>${nickForm()}<button type="button" class="btn wide line" id="logout">로그아웃</button>`);
   else if (d.booth) boothSheet(Number(d.booth));
+  else if (d.floor) { floor = Number(d.floor); draw(); }
   else if (d.filter) { filter = d.filter; draw(); }
   else if (d.vote) voteSheet(...d.vote.split(':').map(Number));
   else if (d.cast) cast(t, ...d.cast.split(':').map(Number));

@@ -123,3 +123,16 @@ dialog .sched>p{margin:0 0 12px}dialog .sched li{min-height:60px}dialog .sched .
 @keyframes flow{to{transform:translateX(-50%)}}@keyframes twinkle{from{transform:scale(.8) rotate(-10deg);opacity:.75}to{transform:scale(1.08) rotate(10deg)}}
 /* 움직임 줄이기나 절전 모드인 휴대폰에서도 눈처럼 멈추지 않고 천천히 흐른다. 별은 반짝이지 않는다 */
 @media(prefers-reduced-motion:reduce){.flow p{animation:flow 28s linear infinite!important}}
+/* 부스 탭: 층 나누기와 스탬프 없는 안내 칸 */
+.seg.floors{grid-template-columns:1fr 1fr}.seg.floors button{font-size:18px;font-weight:700}
+.spot{grid-column:1/-1;border:0;background:var(--c0b);color:var(--ink);min-height:104px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;position:relative;overflow:hidden}
+.spot small{font-size:13px;line-height:1.3}.spot b{font-size:17px;line-height:1.3}.spot.lab{grid-column:span 4;justify-content:space-between;min-height:112px;padding:8px 3px}.spot.lab b{font-size:14px;margin:auto 0}
+.spot .more{background:var(--navy);color:#fff;font-size:13px;font-weight:700;padding:4px 12px;border-radius:99px}
+.spot.photo{display:block;padding:0}.spot .name{position:absolute;right:3%;top:0;bottom:0;width:27%;display:grid;align-content:center;justify-items:center}.spot .name small{white-space:nowrap;font-size:min(13px,3.4vw)}
+.scene{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:3.2}.scene img,.scene i{position:absolute;display:block}.scene .tree{left:16.875%;bottom:0;width:43.125%}
+.scene .snap{transform-origin:50% 84%;animation:tilt 1.1s ease-in-out infinite alternate}.scene .snap.a{left:2.19%;top:50%;width:16.25%}.scene .snap.b{left:58.84%;top:62.6%;width:11.7%;animation-delay:-1.1s}
+.scene i{animation:glint 1.8s ease-in-out infinite}.scene svg{display:block;width:100%}
+@keyframes tilt{0%,12%{transform:rotate(-13deg)}88%,100%{transform:rotate(13deg)}}@keyframes glint{0%,100%{transform:scale(.35);opacity:.15}50%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.scene .snap{animation:tilt 2.4s ease-in-out infinite alternate!important}}
+.shot{position:relative;aspect-ratio:2.15;overflow:hidden;background:var(--c0b);border-radius:14px;margin:12px 0}.shot .scene{width:140%}
+.menu{list-style:none;margin:12px 0 0;padding:0}.menu li{display:flex;justify-content:space-between;gap:14px;padding:12px 2px;border-top:1px solid var(--line)}.menu b{font-size:17px}.menu span{text-align:right;font-weight:700}.menu small{display:block;font-weight:400;font-size:14px;color:var(--dim)}

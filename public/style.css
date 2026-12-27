@@ -16,7 +16,7 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;to
 .pad{padding:20px 20px 0}
 .field{background:var(--field);color:var(--field-ink);padding:26px 20px 28px;box-shadow:0 0 0 100vmax var(--field);clip-path:inset(0 -100vmax)}
 .card{background:var(--paper);color:var(--ink);border-radius:14px;padding:16px 14px 12px;margin-top:16px}
-.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.slot i,.seal{container-type:inline-size}.label{display:block;text-align:center;line-height:1.15;white-space:nowrap}
 .slot{aspect-ratio:1;border:0;background:none;padding:0;display:grid;place-items:center;border-radius:50%}
 .slot i{width:100%;aspect-ratio:1;border:2px dashed var(--line);border-radius:50%;display:grid;place-items:center;font-style:normal;color:var(--dim);font-size:14px}
 .seal{--s:100%;width:var(--s);aspect-ratio:1;border-radius:50%;background:var(--seal);color:var(--on-seal);display:grid;place-items:center;transform:rotate(var(--r));box-shadow:inset 0 0 0 4px var(--seal),inset 0 0 0 6px var(--on-seal);font-size:14px;line-height:1;flex:none}

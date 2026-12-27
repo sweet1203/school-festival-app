@@ -8,7 +8,20 @@ let logo = localStorage.getItem('logo') ?? ''; // 학교 로고. 다음에 열 �
 const picks = JSON.parse(localStorage.getItem('picks') || '{}'); // 내가 고른 가면은 이 휴대폰에만 남긴다
 const boothName = (b) => esc(b.name).replace('♥', '♥<wbr>');
 const has = (id) => me?.stamps.includes(id);
-const seal = (b, i = b.id, extra = '') => `<span class="seal ${extra}" style="--r:${[-9, 6, -4, 11, -13, 3][i % 6]}deg"><b>${esc(b.short)}</b></span>`;
+// 동그라미 안에 부스 이름 전체를 넣는다. 짧은 낱말은 한 줄로 묶고, 가장 긴 줄에 맞춰 글자 크기를 정한다.
+const label = (name) => {
+  const lines = [];
+  for (const word of name.replace(/([♥♡★☆])(?=.)/gu, '$1 ').split(/\s+/).filter(Boolean)) {
+    const chars = [...word], half = Math.ceil(chars.length / 2);
+    for (const part of chars.length > 7 ? [chars.slice(0, half).join(''), chars.slice(half).join('')] : [word]) {
+      const last = lines.at(-1);
+      if (last && [...last].length + 1 + [...part].length <= 5) lines[lines.length - 1] = `${last} ${part}`; else lines.push(part);
+    }
+  }
+  const size = Math.min(20, 78 / Math.max(...lines.map((l) => [...l].length)), 62 / lines.length);
+  return `<span class="label" style="font-size:${size.toFixed(1)}cqw">${lines.map(esc).join('<br>')}</span>`;
+};
+const seal = (b, i = b.id, extra = '') => `<span class="seal ${extra}" style="--r:${[-9, 6, -4, 11, -13, 3][i % 6]}deg"><b>${extra === 'tiny' ? esc(b.short) : label(b.name)}</b></span>`;
 
 /* ── 화면 ── */
 const gate = () => (asTeacher ? teacherGate() : studentGate());
@@ -33,7 +46,7 @@ function home() {
     <a class="card now" href="#booth"><span class="count"><b>${people}</b>명 누적 참여 <span>부스 ${S.booths.length}곳</span></span><span class="calm">${CROWD.map((t, i) => `<em class="crowd c${i}">${t} ${calm[i]}곳</em>`).join('')}</span></a></section>` : `<section class="panel">
     <h1>${!n ? '부스를 돌며 스탬프를 모아 보세요' : left > 0 ? `스탬프 ${n}개를 모았어요` : '모든 부스를 다녀왔어요'}</h1>
     ${S.date ? `<p>${esc(S.date)}</p>` : ''}
-    <div class="card"><div class="slots">${S.booths.map((b, i) => `<button type="button" data-booth="${b.id}" class="slot" aria-label="${esc(b.name)}, ${has(b.id) ? '참여함' : '아직 안 함'}">${has(b.id) ? seal(b, i) : `<i>${esc(b.short)}</i>`}</button>`).join('')}</div>
+    <div class="card"><div class="slots">${S.booths.map((b, i) => `<button type="button" data-booth="${b.id}" class="slot" aria-label="${esc(b.name)}, ${has(b.id) ? '참여함' : '아직 안 함'}">${has(b.id) ? seal(b, i) : `<i>${label(b.name)}</i>`}</button>`).join('')}</div>
     <p class="count"><b>${n}</b> / ${S.booths.length}개</p></div>
   </section>`}
   <section>

@@ -111,4 +111,5 @@ form small{display:block;margin-top:5px;color:var(--dim);font-size:14px}dialog .
 .sched h2{margin-bottom:2px}.sched>p{margin:0 0 12px;color:var(--dim)}.sched>.call{background:var(--seal);color:#fff;border-radius:12px;padding:14px;font-size:20px;font-weight:700;text-align:center}
 .sched ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}.sched li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.4}
 .sched li b{display:block;font-size:18px}.sched .when{font-weight:700;font-variant-numeric:tabular-nums}.sched li[aria-current]{box-shadow:inset 0 0 0 2px var(--navy)}.sched li em{font-style:normal;font-weight:700;background:var(--navy);color:#fff;padding:5px 11px;border-radius:8px}
-.sched .row{margin:0}
+.sched .row{margin:0}.sched li{position:relative}.sched li button{display:block;margin-top:4px;padding:0;border:0;background:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}.sched li button::after{content:"";position:absolute;inset:0;border-radius:12px}
+dialog .sched>p{margin:0 0 12px}dialog .sched li{min-height:60px}dialog .sched .when{font-size:18px}

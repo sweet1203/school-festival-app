@@ -40,18 +40,24 @@ const nickForm = () => `<form id="nick" class="card"><label for="nnick">닉네�
 // 축제 일정. 시간은 한국 시간이고, '지금' 표시는 축제 날에만 나온다. 축제가 지나면 카드를 숨긴다.
 const DAY = '2026-12-29';
 const SCHEDULE = [
-  ['08:40', '12:10', '부스 체험', '각 반 교실'],
-  ['12:10', '13:10', '점심시간', '밥 먹고 1시 10분까지 강당으로 오세요'],
-  ['13:10', '', '강당 공연', '1시 10분까지 입장하고, 모두 모이면 시작해요'],
+  ['08:40', '12:10', '부스 체험', '부스 탭을 참고해요!'],
+  ['12:10', '13:30', '점심시간', '밥 먹고 13시 30분까지 강당으로!!'],
+  ['13:30', '', '축제 공연', '나를 뽐낼 시간!'],
 ];
+const TIMES = [['08:40', '09:50'], ['09:50', '11:00'], ['11:00', '12:10']]; // 부스 1·2·3타임, 70분씩
+const clock = () => { const t = new Date(Date.now() + 9 * 3_600_000).toISOString(); return [t.slice(0, 10), t.slice(11, 16)]; };
+function timesSheet() {
+  const [day, hm] = clock();
+  openSheet(`<h2 id="sheet-title">부스 타임 시간표</h2><div class="sched"><p>한 타임은 70분이에요.</p><ol>${TIMES.map(([from, to], i) => { const on = day === DAY && hm >= from && hm < to; return `<li${on ? ' aria-current="time"' : ''}><b>${i + 1}타임</b><span class="when">${from} ~ ${to}</span>${on ? '<em>지금</em>' : ''}</li>`; }).join('')}</ol></div>`);
+}
 function schedule() {
-  const t = new Date(Date.now() + 9 * 3_600_000).toISOString(), day = t.slice(0, 10), hm = t.slice(11, 16);
+  const [day, hm] = clock();
   if (day > DAY) return '';
   const at = day === DAY ? SCHEDULE.findIndex(([from, to]) => hm >= from && (!to || hm < to)) : -1;
-  if (at === SCHEDULE.length - 1) return '<section class="panel sched"><a class="row on" href="#stage"><span><b>강당 공연</b>부스 체험은 끝났어요. 강당으로 오세요</span><em>지금</em></a></section>';
+  if (at === SCHEDULE.length - 1) return '<section class="panel sched"><a class="row on" href="#stage"><span><b>축제 공연</b>나를 뽐낼 시간!</span><em>지금</em></a></section>';
   return `<section class="panel sched"><h2>${day === DAY ? '오늘 일정' : '축제 일정'}</h2>${S.date ? `<p>${esc(S.date)}</p>` : ''}
-    ${at === 1 ? '<p class="call">1시 10분까지 강당으로 오세요!</p>' : ''}
-    <ol>${SCHEDULE.map(([from, to, name, note], i) => `<li${i === at ? ' aria-current="time"' : ''}><span class="when">${from}<br>${to ? `~ ${to}` : '부터'}</span><span><b>${name}</b>${note}</span>${i === at ? '<em>지금</em>' : ''}</li>`).join('')}</ol></section>`;
+    ${at === 1 ? '<p class="call">13시 30분까지 강당으로!!</p>' : ''}
+    <ol>${SCHEDULE.map(([from, to, name, note], i) => `<li${i === at ? ' aria-current="time"' : ''}><span class="when">${from}<br>${to ? `~ ${to}` : '부터'}</span><span><b>${name}</b>${note}${i ? '' : '<button type="button" data-open="times">타임 시간표 보기</button>'}</span>${i === at ? '<em>지금</em>' : ''}</li>`).join('')}</ol></section>`;
 }
 
 const KIND = { act: '공연 중', vote: '진행 중' };
@@ -225,6 +231,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-booth],[data-filter],[data-vote],[data-cast],[data-open],#scan,#who'); if (!t) return;
   const d = t.dataset;
   if (t.id === 'scan' || d.open === 'scan') scanSheet();
+  else if (t.dataset.open === 'times') timesSheet();
   else if (t.id === 'who') openSheet(me.teacher ? '<h2 id="sheet-title">선생님</h2><p>공통 아이디로 들어왔어요. 투표는 휴대폰마다 라운드별로 한 번 할 수 있습니다.</p><button type="button" class="btn wide line" id="logout">로그아웃</button>' : `<h2 id="sheet-title">${esc(me.nick)}</h2><p>학번 ${esc(me.id)}, 스탬프 ${me.stamps.length}개</p><h3>닉네임 바꾸기</h3>${nickForm()}<button type="button" class="btn wide line" id="logout">로그아웃</button>`);
   else if (d.booth) boothSheet(Number(d.booth));
   else if (d.filter) { filter = d.filter; draw(); }

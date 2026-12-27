@@ -94,12 +94,14 @@ const LABS = [['과학1실', '물리실', ['AR 사격', '모션스포츠']], ['�
 const STAR = '<svg viewBox="-12 -12 24 24"><path d="M0-10Q1.600-1.600 10 0 1.600 1.600 0 10-1.600 1.600-10 0-1.600-1.600 0-10z" fill="#ffd84a" stroke="#14264f" stroke-width="1.500" stroke-linejoin="round"/></svg>';
 const photoScene = `<span class="scene" aria-hidden="true"><img class="tree" src="/photo/tree.webp" alt=""><img class="snap a" src="/photo/cam1.webp" alt=""><img class="snap b" src="/photo/cam2.webp" alt="">${[[17.4, 29.6, 2.7, 0], [33.9, 14.6, 2.1, -0.7], [52.5, 26.2, 2.4, -1.3], [64, 46.8, 2, -0.4]].map(([x, y, w, d]) => `<i style="left:${x}%;top:${y}%;width:${w}%;animation-delay:${d}s">${STAR}</i>`).join('')}</span>`;
 const PLACES = {
-  1: () => `<h2 class="zone">2030그린나래 교실</h2><div class="plan"><button type="button" class="spot photo" data-open="photo">${photoScene}<span class="name"><small>2030그린나래</small><b>포토부스</b></span></button></div>`,
+  1: () => `<h2 class="zone">2030그린나래 교실</h2><div class="plan"><button type="button" class="spot photo" data-open="photo">${photoScene}<span class="name"><small>2030그린나래</small><b>포토부스</b></span></button></div>
+    <h2 class="zone">2030그린나래 교실 옆 공간</h2><div class="plan"><button type="button" class="spot photo" data-open="band"><span class="scene" aria-hidden="true"><img class="band" src="/photo/band.svg" alt=""></span><span class="name"><b>소원 팔찌<br>만들기</b></span></button></div>`,
   2: () => `<h2 class="zone">무한상상실</h2><div class="plan"><button type="button" class="spot" data-open="menu"><b>학생회 카페</b><span class="more">메뉴 보기</span></button></div>
     <h2 class="zone">과학실</h2><div class="plan">${LABS.map(([room, sub, what]) => `<div class="spot lab"><small>${room}<br>(${sub})</small><b>${what.join('<br>')}</b></div>`).join('')}</div>`,
 };
 const menuSheet = () => openSheet(`<div class="cafe"><h2 id="sheet-title"><img src="/photo/menu.webp" width="1000" height="540" alt="학생회 카페 메뉴"></h2><p>학생회 카페 <span>2층 무한상상실</span></p>${MENU.map(([group, items]) => `<h3>${group}</h3><ul class="menu">${items.map(([name, price, more]) => `<li><b>${name}</b><span>${price}${more ? `<small>${more}</small>` : ''}</span></li>`).join('')}</ul>`).join('')}</div>`);
 const photoSheet = () => openSheet(`<h2 id="sheet-title">포토부스</h2><p>1층 2030그린나래 교실</p><div class="shot">${photoScene}</div><p>큰 트리와 선물상자 앞에서 사진을 찍어요!</p>`);
+const bandSheet = () => openSheet(`<h2 id="sheet-title">소원 팔찌 만들기</h2><p>1층 2030그린나래 교실 옆 공간</p><div class="shot"><img class="band" src="/photo/band.svg" alt="실을 꼬아 만든 소원 팔찌 세 개"></div><p>소원을 빌면서 팔찌를 묶어요. 팔찌가 저절로 끊어지면 소원이 이루어진대요!</p>`);
 const cell = (cls, row, col, span) => `class="${cls}" style="grid-row:${row};grid-column:${col}/span ${span}"`;
 function booth() {
   const show = (b) => filter === 'all' || (filter === 'done') === !!has(b.id);
@@ -257,6 +259,7 @@ document.addEventListener('click', (e) => {
   else if (d.open === 'lunch') lunchSheet();
   else if (d.open === 'menu') menuSheet();
   else if (d.open === 'photo') photoSheet();
+  else if (d.open === 'band') bandSheet();
   else if (t.id === 'who') openSheet(me.teacher ? '<h2 id="sheet-title">선생님</h2><p>공통 아이디로 들어왔어요. 투표는 휴대폰마다 라운드별로 한 번 할 수 있습니다.</p><button type="button" class="btn wide line" id="logout">로그아웃</button>' : `<h2 id="sheet-title">${esc(me.nick)}</h2><p>학번 ${esc(me.id)}, 스탬프 ${me.stamps.length}개</p><h3>닉네임 바꾸기</h3>${nickForm()}<button type="button" class="btn wide line" id="logout">로그아웃</button>`);
   else if (d.booth) boothSheet(Number(d.booth));
   else if (d.floor) { floor = Number(d.floor); draw(); }

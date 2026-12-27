@@ -31,7 +31,7 @@ const teacherGate = () => `<section class="panel gate">${logo ? `<img class="mar
   <form id="teacher-login" class="card"><label for="tid">선생님 공통 아이디</label><input id="tid" name="id" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required>
     <label for="tpin">비밀번호</label><input id="tpin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required><small>여러 선생님이 같은 아이디로 동시에 들어올 수 있어요.</small>
     <p class="error" role="alert"></p><button class="btn wide">들어가기</button></form></section>`;
-const studentGate = () => `<section class="panel gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1><span>${slogan(festival)}</span></h1><p>로그인하고 부스 스탬프, 공연 순서, 복면가왕 투표를 시작하세요.</p>
+const studentGate = () => `<section class="panel gate">${logo ? `<img class="mark" src="${esc(logo)}" alt="학교 로고">` : ''}<h1><span>${slogan(festival)}</span></h1><p>로그인하고 매화제를 더 알차게 즐기세요!!</p>
   <form id="login" class="card"><label for="sid">학번</label><input id="sid" name="id" inputmode="numeric" autocomplete="username" maxlength="8" required>
     <label for="snick">닉네임</label><input id="snick" name="nick" autocomplete="off" maxlength="8" placeholder="2~8자"><small>처음 한 번만 정해요. 다시 로그인할 때는 비워도 됩니다. 욕설은 쓸 수 없어요.</small>
     <label for="spin">비밀번호 4자리</label><input id="spin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" required><small>리로스쿨에서 받은 번호를 입력하세요.</small>

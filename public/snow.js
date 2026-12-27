@@ -1,7 +1,7 @@
 // 눈이 내려 화면 바닥에 쌓이는 배경. 눈송이는 흰 상자 앞으로도 지나가서 흰색 대신 옅은 하늘빛으로 그리고, 쌓인 눈은 아래 메뉴 위에 얹힌다.
 const sky = document.querySelector('#snow'), pile = document.querySelector('#pile'), a = sky.getContext('2d'), b = pile.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), STEP = 4; // 움직임 줄이기나 절전 모드인 휴대폰에서는 멈추지 않고 적게, 천천히 내린다
-const GAP = 16.6, BLOW = 3.4; // 잔잔한 시간과 바람 부는 시간(초). 더하면 20초마다 한 번 분다
+const GAP = 14, BLOW = 6; // 잔잔한 시간과 바람 부는 시간(초). 더하면 20초마다 한 번 분다
 let clock = GAP - 6, side = 1, puffs = []; // 처음에는 6초 뒤에 한 번 분다
 let W = 0, H = 0, P = 0, heap = [], flakes = [], last = 0, frame = 0;
 

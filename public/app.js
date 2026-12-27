@@ -85,8 +85,8 @@ function home() {
 
 // 스탬프 없이 안내만 하는 곳. 관리자 화면이 아니라 여기에서 고친다.
 const MENU = [
-  ['아이스티(망고)', '500원', '망고추가 아이스티는 총 1,000원'], ['딸기라떼', '700원'], ['핫초코', '500원', '아이스초코 600원'], ['레몬에이드', '500원'],
-  ['붕어빵', '1개 300원', '3개 700원'], ['호빵', '1개 900원'], ['어묵', '1개 300원'],
+  ['음료', [['아이스티', '500원', '망고 추가 시 총 1,000원'], ['딸기라떼', '600원'], ['초코라떼', '600원', 'HOT / ICE'], ['레몬에이드', '500원']]],
+  ['겨울 간식', [['미니 붕어빵', '1개 300원', '3개 700원'], ['호빵', '900원'], ['어묵', '300원']]],
 ];
 const LABS = [['과학1실', '물리실', ['AR 사격', '모션스포츠']], ['과학2실', '화학실', ['직업<wbr>전문학교 부스']], ['과학3실', '생명과학실', ['직업<wbr>전문학교 부스']]];
 const STAR = '<svg viewBox="-12 -12 24 24"><path d="M0-10Q1.600-1.600 10 0 1.600 1.600 0 10-1.600 1.600-10 0-1.600-1.600 0-10z" fill="#ffd84a" stroke="#14264f" stroke-width="1.500" stroke-linejoin="round"/></svg>';
@@ -96,7 +96,7 @@ const PLACES = {
   2: () => `<h2 class="zone">무한상상실</h2><div class="plan"><button type="button" class="spot" data-open="menu"><b>학생회 카페</b><span class="more">메뉴 보기</span></button></div>
     <h2 class="zone">과학실</h2><div class="plan">${LABS.map(([room, sub, what]) => `<div class="spot lab"><small>${room}<br>(${sub})</small><b>${what.join('<br>')}</b></div>`).join('')}</div>`,
 };
-const menuSheet = () => openSheet(`<h2 id="sheet-title">학생회 카페 메뉴</h2><p>2층 무한상상실</p><ul class="menu">${MENU.map(([name, price, more]) => `<li><b>${name}</b><span>${price}${more ? `<small>${more}</small>` : ''}</span></li>`).join('')}</ul>`);
+const menuSheet = () => openSheet(`<div class="cafe"><h2 id="sheet-title"><img src="/photo/menu.webp" width="1000" height="540" alt="학생회 카페 메뉴"></h2><p>학생회 카페 <span>2층 무한상상실</span></p>${MENU.map(([group, items]) => `<h3>${group}</h3><ul class="menu">${items.map(([name, price, more]) => `<li><b>${name}</b><span>${price}${more ? `<small>${more}</small>` : ''}</span></li>`).join('')}</ul>`).join('')}</div>`);
 const photoSheet = () => openSheet(`<h2 id="sheet-title">포토부스</h2><p>1층 2030그린나래 교실</p><div class="shot">${photoScene}</div><p>큰 트리와 선물상자 앞에서 사진을 찍어요!</p>`);
 const cell = (cls, row, col, span) => `class="${cls}" style="grid-row:${row};grid-column:${col}/span ${span}"`;
 function booth() {

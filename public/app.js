@@ -124,7 +124,7 @@ function vote() {
 
 function draw() {
   const inside = S && me?.nick, html = me && !me.nick ? renick() : inside ? { home, booth, stage, vote }[tab]() : gate();
-  document.body.classList.toggle('out', !inside); document.body.classList.toggle('teacher', !!me?.teacher);
+  document.body.classList.toggle('out', !inside); document.body.classList.toggle('home', !!inside && tab === 'home'); document.body.classList.toggle('teacher', !!me?.teacher);
   $('#title').textContent = document.title = S?.title ?? festival;
   $('#who').textContent = me?.nick ?? '';
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.tab === tab);

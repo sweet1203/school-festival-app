@@ -2,7 +2,7 @@ import { $, api, esc, CROWD, mask, faceNo, announce } from './common.js';
 
 // 배치도를 받으면 여기에 층 이름과 교실이 아닌 칸(계단 등)을 넣는다. rooms: [이름, 줄, 시작 칸, 너비]
 const ZONES = { g1: { name: '1학년 교실', rooms: [] }, g2: { name: '2학년 교실', rooms: [] }, etc: { name: '그 밖의 장소', rooms: [] } };
-let S = null, me = null, pending = '', festival = '우리학교 축제', tab = 'home', filter = 'all', drawn = '', busy = false, timer = 0, asTeacher = location.hash === '#teacher';
+let S = null, me = null, pending = '', festival = '매화제', tab = 'home', filter = 'all', drawn = '', busy = false, timer = 0, asTeacher = location.hash === '#teacher';
 const main = $('#main'), sheet = $('#sheet');
 let logo = localStorage.getItem('logo') ?? ''; // 학교 로고. 다음에 열 때 바로 보이도록 휴대폰에 남겨 둔다
 const picks = JSON.parse(localStorage.getItem('picks') || '{}'); // 내가 고른 가면은 이 휴대폰에만 남긴다

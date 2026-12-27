@@ -119,10 +119,10 @@ dialog .sched>p{margin:0 0 12px}dialog .sched li{min-height:60px}dialog .sched .
 .placard::before,.placard::after{content:"";position:absolute;bottom:100%;width:2px;height:27px;background:var(--gold)}.placard::before{left:20px}.placard::after{right:20px}
 .placard svg{fill:var(--gold);display:block}.placard .end{flex:none;width:40px;display:grid;place-items:center}.placard .end svg{width:26px;animation:twinkle 1.6s ease-in-out infinite alternate}.placard .end:last-child svg{animation-delay:-.8s}
 .flow{flex:1;min-width:0;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent);mask:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent)}
-.flow p{margin:0;display:flex;width:max-content;animation:flow 17s linear infinite}.flow .copy{display:flex;align-items:center;white-space:pre;color:#fff;font:400 20px/1.3 "Black Han Sans","Apple SD Gothic Neo",sans-serif}.flow .copy svg{width:18px;margin:0 16px}
+.flow p{margin:0;display:flex;width:max-content;animation:flow 14s linear infinite}.flow .copy{display:flex;align-items:center;white-space:pre;color:#fff;font:400 20px/1.3 "Black Han Sans","Apple SD Gothic Neo",sans-serif}.flow .copy svg{width:18px;margin:0 16px}
 @keyframes flow{to{transform:translateX(-50%)}}@keyframes twinkle{from{transform:scale(.8) rotate(-10deg);opacity:.75}to{transform:scale(1.08) rotate(10deg)}}
 /* 움직임 줄이기나 절전 모드인 휴대폰에서도 눈처럼 멈추지 않고 천천히 흐른다. 별은 반짝이지 않는다 */
-@media(prefers-reduced-motion:reduce){.flow p{animation:flow 28s linear infinite!important}}
+@media(prefers-reduced-motion:reduce){.flow p{animation:flow 23s linear infinite!important}}
 /* 부스 탭: 층 나누기와 스탬프 없는 안내 칸 */
 .seg.floors{grid-template-columns:1fr 1fr}.seg.floors button{font-size:18px;font-weight:700}
 .spot{grid-column:1/-1;border:0;background:var(--c0b);color:var(--ink);min-height:104px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;position:relative;overflow:hidden}

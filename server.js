@@ -10,8 +10,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const PORT = Number(process.env.PORT ?? 4173), HOST = process.env.HOST ?? '127.0.0.1';
 
 http.createServer(async (req, res) => {
-  req.url = req.url.replace(/^\/t\/(\d+)$/, '/api/t?pin=$1'); // vercel.json 의 rewrites 와 같다
-  if (req.url.startsWith('/api/')) return handle(req, res);
+  if (/^\/(api|t)\//.test(req.url)) return handle(req, res);
   try {
     let name = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (name === '/') name = '/index.html';

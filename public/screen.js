@@ -142,6 +142,7 @@ function next() {
   if (body.classList.contains('photo')) return photo(false); // 띄워 둔 사진부터 내린다
   const r = round(); if (r?.status !== 'closed' || !show) return;
   if (show.at < show.steps.length - 1) { show.at++; act(r); return tools(); }
+  if (demo) advance();
   shown.add(r.id); manual = 0; cur = null; show = null; const c = choose(D.rounds); // 다음 라운드 대기 화면으로
   if (c && c.id !== r.id && c.status === 'ready') { cur = c.id; render(); } else { cur = r.id; show = { id: r.id, ...announce(r.candidates), steps: ['win'], at: 0 }; tools(D.rounds.some((x) => !x.candidates.length) ? '관리자 화면에서 다음 라운드 참가자를 넣은 뒤 다시 눌러 주세요.' : '마지막 라운드예요.'); }
 }
@@ -169,7 +170,17 @@ async function poll() {
 }
 function rehearse() {
   const names = ['춤추는 선인장', '달빛 고양이', '우주 붕어빵', '노래하는 우산'], mk = (id, title, list) => ({ id, title, status: 'ready', revealed: false, turnout: 0, candidates: list.map((name, i) => ({ id: id * 10 + i, name, note: '', votes: 0 })) });
-  demo = true; D = { title: '연습', rounds: [mk(1, '연습 1라운드', names), mk(2, '연습 2라운드', names.slice(1, 3))] }; cur = 1;
+  const real = D?.rounds.some((r) => r.candidates.length) && D.rounds; // 로그인했으면 등록된 대진표를 베껴서 쓴다. 진짜 투표는 건드리지 않는다
+  demo = true; D = { title: '연습', rounds: real ? real.map((r) => ({ ...r, status: 'ready', revealed: false, turnout: 0, candidates: r.candidates.map((c) => ({ ...c, votes: 0 })) })) : [mk(1, '연습 1라운드', names), mk(2, '연습 2라운드', names.slice(1, 3))] };
+  cur = D.rounds.find((r) => r.candidates.length).id;
+}
+/* 연습에서 비어 있는 2라운드와 결승은 이긴 가면으로 채운다: 2라운드는 첫째와 둘째 대결, 결승은 2라운드와 셋째 대결(부전승) */
+function advance() {
+  if (D.rounds.length !== 5) return;
+  for (const [to, from] of [[3, [0, 1]], [4, [3, 2]]]) {
+    const r = D.rounds[to], src = from.map((i) => D.rounds[i]);
+    if (!r.candidates.length && src.every((x) => x.status === 'closed' && x.candidates.length)) r.candidates = src.map((x, i) => ({ id: -(to * 10 + i), name: x.candidates.reduce((a, b) => (b.votes > a.votes ? b : a)).name, note: '', votes: 0 }));
+  }
 }
 function begin() {
   live = true; audioOn(); $('#cover').hidden = true; $('#demo').hidden = !demo; full(true); navigator.wakeLock?.request('screen').catch(() => {});

@@ -229,6 +229,11 @@ test('선생님 공통 아이디: 동시에 여러 명이 보고, 휴대폰마�
   const phones = await Promise.all(Array.from({ length: 20 }, () => enter(teacherPin(0), '', ' Teacher ')));
   assert.ok(phones.every((p) => p.status === 200 && p.cookie.length === 2));
   const [a, b] = phones.map((p) => p.cookie[0]);
+  // 바로 들어가는 링크: 맞으면 로그인된 채로, 틀리면 로그인 없이 앱으로 간다
+  const link = async (pin) => { const r = await fetch(`http://127.0.0.1:${ports[0]}/t/${pin}`, { redirect: 'manual' }); return { status: r.status, to: r.headers.get('location'), cookie: r.headers.getSetCookie().map((c) => c.split(';')[0]) }; };
+  const good = await link(teacherPin(0)), wrong = await link('000000');
+  assert.deepEqual([good.status, good.to, wrong.status, wrong.to, wrong.cookie.length], [302, '/#teacher', 302, '/#teacher-old', 0]);
+  assert.equal((await call('state', null, good.cookie[0])).data.me.teacher, true);
   const seen = (await call('state', null, a)).data;
   assert.equal(seen.me.teacher, true);
   assert.ok(seen.booths.length && 'count' in seen.booths[0]);

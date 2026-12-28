@@ -14,7 +14,7 @@ const forms = {
 const form = (kind, id) => (edit?.kind === kind && edit.id === id ? forms[kind](D[`${kind}s`].find((x) => x.id === id) ?? {}) : '');
 const btn = (act, text, data = '', cls = '') => `<button type="button" class="sm ${cls}" data-do="${act}" ${data}>${text}</button>`;
 
-const teacherUrl = () => `${location.origin}/#teacher=${D.teacher.pin}`;
+const teacherUrl = () => `${location.origin}/t/${D.teacher.pin}`;
 function draw() {
   const s = D.settings, st = D.stats;
   main.innerHTML = `<h1>축제 관리</h1>

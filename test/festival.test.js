@@ -47,6 +47,18 @@ before(async () => {
 });
 after(async () => { await Promise.all(servers.map((x) => new Promise((r) => { x.on('exit', r); x.kill(); }))); fs.rmSync(dir, { recursive: true, force: true }); });
 
+test('복면가왕 대진표는 복면가왕 차례가 되거나 투표가 열려야 학생에게 보인다', async () => {
+  const student = await login('10151'), seen = async () => (await call('state', null, student)).data.rounds.length;
+  assert.equal(await seen(), 0);
+  await call('admin/act', { kind: 'act', title: '앞', ord: 1 }, admin); await call('admin/act', { kind: 'vote', title: '복면가왕', ord: 2 }, admin);
+  const { acts, rounds } = (await call('admin', null, admin)).data;
+  await call('admin/settings', { currentAct: acts[0].id }, admin); await settle(); assert.equal(await seen(), 0);
+  await call('admin/settings', { currentAct: acts[1].id }, admin); await settle(); assert.equal(await seen(), rounds.length);
+  await call('admin/settings', { currentAct: 0 }, admin); for (const x of acts) await call('admin/act-delete', { id: x.id }, admin);
+  await settle(); assert.equal(await seen(), 0);
+  assert.ok((await call('admin/stage', null, admin)).data.rounds.length); // 무대 화면에는 미리 보인다
+});
+
 test('틀린 코드, 로그인 없는 투표, 학생의 관리자 접근을 막는다', async () => {
   assert.equal((await call('login', { id: '10101', pin: '0000' })).status, 401);
   for (const p of ['state', 'staff', 'admin', 'admin/pins', 'admin/nicks']) assert.equal((await call(p)).status, 401, p);

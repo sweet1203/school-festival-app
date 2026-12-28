@@ -145,7 +145,7 @@ function vote() {
       ${r.candidates.length ? `<div class="duel">${r.candidates.map((c, i) => `<div class="singer${r.revealed && total && c.votes === top ? ' win' : ''}">${mask(offset.get(r.id) + i)}<b>${esc(c.name)}</b><p>${esc(c.note)}</p>
         ${r.revealed ? `<div class="bar"><i style="width:${total ? c.votes / total * 100 : 0}%"></i></div><strong>${c.votes}표${total && c.votes === top ? (tie ? ', 동점' : ', 승리') : ''}</strong>`
         : r.status === 'open' ? (voted ? (picks[`${me.id}:${r.id}`] === c.id ? '<strong class="mine">내가 고른 가면</strong>' : '') : `<button type="button" class="btn" data-vote="${r.id}:${c.id}">투표</button>`) : ''}</div>`).join('')}</div>` : '<p class="empty">참가자는 무대가 시작되면 알려드려요.</p>'}</article>`;
-  }).join('') || '<p class="panel">아직 등록된 라운드가 없어요.</p>'}`;
+  }).join('') || '<p class="panel">복면가왕이 시작되면 대진표가 여기에 나와요.</p>'}`;
 }
 
 function draw() {

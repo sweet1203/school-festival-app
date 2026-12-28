@@ -286,7 +286,17 @@ document.addEventListener('submit', async (e) => {
 });
 
 /* ── 주소와 새로고침 ── */
+// 선생님용 바로 들어가는 링크(#teacher=비밀번호). 비밀번호는 읽자마자 주소창에서 지운다. # 뒤는 서버로 보내지지 않아 접속 기록에도 남지 않는다
+async function teacherLink() {
+  const m = location.hash.match(/^#teacher=(\d{6,8})$/);
+  if (!m) return false;
+  asTeacher = true; history.replaceState(null, '', '#teacher');
+  try { await api('teacher-login', { id: 'teacher', pin: m[1] }); await load(); }
+  catch (e) { signedOut(); $('.gate .error').textContent = e.status === 401 ? '예전 링크예요. 새 링크를 받아 주세요.' : e.message; }
+  return true;
+}
 function route() {
+  if (location.hash.startsWith('#teacher=')) return teacherLink();
   const h = location.hash, m = h.match(/^#s=(\d+\.\d+)$/); // 기본 카메라로 QR을 찍고 들어온 경우
   if (m) { history.replaceState(null, '', '#home'); tab = 'home'; draw(); if (me?.nick) stamp(m[1]); else pending = m[1]; return; }
   if (h === '#teacher') asTeacher = true; // 선생님 화면은 따로 알려 준 이 주소로만 들어온다. 새로고침해도 남도록 주소를 그대로 둔다
@@ -318,5 +328,5 @@ fetch('/api/logo').then((r) => r.json()).then((d) => {
   if (typeof d.logo !== 'string' || d.logo === logo) return;
   logo = d.logo; if (logo) localStorage.setItem('logo', logo); else localStorage.removeItem('logo'); showLogo();
 }).catch(() => {});
-await load();
+if (!await teacherLink()) await load();
 route();

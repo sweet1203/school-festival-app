@@ -14,6 +14,7 @@ const forms = {
 const form = (kind, id) => (edit?.kind === kind && edit.id === id ? forms[kind](D[`${kind}s`].find((x) => x.id === id) ?? {}) : '');
 const btn = (act, text, data = '', cls = '') => `<button type="button" class="sm ${cls}" data-do="${act}" ${data}>${text}</button>`;
 
+const teacherUrl = () => `${location.origin}/#teacher=${D.teacher.pin}`;
 function draw() {
   const s = D.settings, st = D.stats;
   main.innerHTML = `<h1>축제 관리</h1>
@@ -33,8 +34,9 @@ function draw() {
     <p>${btn('nicks', '닉네임 전체 보기')}</p></section>
   <section><h2>선생님 공통 아이디</h2><p>여러 선생님이 동시에 쓸 수 있습니다. 부스 현황과 공연 순서를 보고, 복면가왕에 휴대폰마다 라운드별로 한 번 투표해요. 스탬프는 찍을 수 없습니다.</p>
     <div class="item"><div><b>아이디 ${esc(D.teacher.id)} / 비밀번호 ${D.teacher.pin}</b><small>접속 주소 ${esc(location.origin)}/#teacher</small></div>${btn('teacher-reissue', '비밀번호 새로 발급')}</div>
+    <div class="item"><div><b>바로 들어가는 링크</b><small>${esc(teacherUrl())}<br>누르면 아이디와 비밀번호 없이 들어가요. 선생님께만 보내 주세요.</small></div>${btn('teacher-link', '링크 복사')}</div>
     <form data-form="teacher-reissue" class="inline"><input name="pin" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{6,8}" aria-label="새 선생님 비밀번호" placeholder="직접 정하기 (숫자 6~8자리)" required><button class="btn">바꾸기</button></form>
-    <p class="fine">선생님 표도 학생 표와 똑같이 한 표로 더해집니다. 비밀번호가 학생에게 알려지면 여러 번 투표할 수 있으니 선생님께만 알려 주세요. 비밀번호를 바꾸면 들어와 있던 선생님은 모두 로그아웃됩니다.</p></section>
+    <p class="fine">선생님 표도 학생 표와 똑같이 한 표로 더해집니다. 비밀번호가 학생에게 알려지면 여러 번 투표할 수 있으니 선생님께만 알려 주세요. 비밀번호를 바꾸면 들어와 있던 선생님은 모두 로그아웃되고, 전에 보낸 링크도 쓸 수 없게 됩니다.</p></section>
   <section><h2>부스</h2>${D.booths.map((b) => `<div class="item"><div><b>${esc(b.name)}</b><small>${esc(b.place)} / ${b.count}명 / 담당 코드 ${b.staffCode}</small></div>${btn('edit', '수정', `data-kind="booth" data-id="${b.id}"`)}</div>${form('booth', b.id)}`).join('')}<p>${btn('edit', '부스 추가', 'data-kind="booth" data-id="0"')} ${btn('posters', '비상용 QR 인쇄')}</p>${form('booth', 0)}</section>
   <section><h2>기본 설정</h2><form data-form="settings"><div class="grid2">${field('title', '축제 이름', s.title, 'required')}${field('date', '날짜와 장소', s.date, 'placeholder="예: 1월 5일 화요일"')}${field('goal', '추첨에 필요한 스탬프', s.goal, 'type=number min=1 max=99')}</div>${area('notice', '알림', s.notice)}${area('blocked', '닉네임에 추가로 금지할 말 (쉼표로 구분)', s.blocked)}
     <label class="check"><input type="checkbox" name="allowPrint" ${s.allowPrint === '1' ? 'checked' : ''}>비상용 인쇄 QR 허용 (사진으로 공유될 수 있어 필요할 때만 켜세요)</label><p><button class="btn">저장</button></p></form>
@@ -103,6 +105,7 @@ main.addEventListener('click', async (e) => {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`\ufeff학번,비밀번호\r\n${list.map((x) => `${x.id},${x.pin}`).join('\r\n')}`], { type: 'text/csv' })); a.download = '축제_비밀번호.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); return;
     }
     if (act === 'nicks') { const list = await api('admin/nicks'); return printView(`<h2>닉네임 ${list.length}개</h2><p>문제가 있는 닉네임을 지우면 그 학생은 닉네임을 다시 정해야 합니다.</p>${list.map((x) => `<div class="item"><div><b>${esc(x.nick)}</b><small>${esc(x.id)}</small></div>${btn('nick-clear', '지우기', `data-id="${esc(x.id)}" data-list="1"`)}</div>`).join('')}`); }
+    if (act === 'teacher-link') { try { await navigator.clipboard.writeText(teacherUrl()); say('선생님용 링크를 복사했어요. 선생님 단톡방에 붙여 넣으세요.'); } catch { prompt('이 링크를 복사하세요.', teacherUrl()); } return; }
     if (act === 'cancel') { edit = null; return draw(); }
     if (act === 'print') return print();
     if (act === 'back') return load();

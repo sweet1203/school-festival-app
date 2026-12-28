@@ -42,7 +42,7 @@ const nickForm = () => `<form id="nick" class="card"><label for="nnick">닉네�
 // 축제 일정. 시간은 한국 시간이고, '지금' 표시는 축제 날에만 나온다. 축제가 지나면 카드를 숨긴다.
 const DAY = '2026-12-29';
 const SCHEDULE = [
-  ['08:40', '12:00', '부스 체험', '부스 탭을 참고해요!'],
+  ['08:40', '12:00', '부스 체험', '부스 탭을 참고해요!<br>카페, 포토부스, 소원 팔찌는 9시 10분부터!'],
   ['12:00', '13:00', '점심시간', '밥 먹고 13시까지 강당으로!!'],
   ['13:00', '', '축제 공연', '나를 뽐낼 시간!'],
 ];
@@ -93,15 +93,16 @@ const MENU = [
 const LABS = [['과학1실', '물리실', ['AR 사격', '모션스포츠']], ['과학2실', '화학실', ['직업<wbr>전문학교 부스']], ['과학3실', '생명과학실', ['직업<wbr>전문학교 부스']]];
 const STAR = '<svg viewBox="-12 -12 24 24"><path d="M0-10Q1.600-1.600 10 0 1.600 1.600 0 10-1.600 1.600-10 0-1.600-1.600 0-10z" fill="#ffd84a" stroke="#14264f" stroke-width="1.500" stroke-linejoin="round"/></svg>';
 const photoScene = `<span class="scene" aria-hidden="true"><img class="tree" src="/photo/tree.webp" alt=""><img class="snap a" src="/photo/cam1.webp" alt=""><img class="snap b" src="/photo/cam2.webp" alt="">${[[17.4, 29.6, 2.7, 0], [33.9, 14.6, 2.1, -0.7], [52.5, 26.2, 2.4, -1.3], [64, 46.8, 2, -0.4]].map(([x, y, w, d]) => `<i style="left:${x}%;top:${y}%;width:${w}%;animation-delay:${d}s">${STAR}</i>`).join('')}</span>`;
+const OPEN = '<span class="from">9시 10분부터</span>'; // 카페, 포토부스, 소원 팔찌가 여는 시간
 const PLACES = {
-  1: () => `<h2 class="zone">2030그린나래 교실</h2><div class="plan"><button type="button" class="spot photo" data-open="photo">${photoScene}<span class="name"><small>2030그린나래</small><b>포토부스</b></span></button></div>
-    <h2 class="zone">2030그린나래 교실 옆 공간</h2><div class="plan"><button type="button" class="spot photo" data-open="band"><span class="scene" aria-hidden="true"><img class="band" src="/photo/band.svg" alt=""></span><span class="name"><b>소원 팔찌<br>만들기</b></span></button></div>`,
-  2: () => `<h2 class="zone">무한상상실</h2><div class="plan"><button type="button" class="spot" data-open="menu"><b>학생회 카페</b><span class="more">메뉴 보기</span></button></div>
+  1: () => `<h2 class="zone">2030그린나래 교실</h2><div class="plan"><button type="button" class="spot photo" data-open="photo">${photoScene}<span class="name"><small>2030그린나래</small><b>포토부스</b>${OPEN}</span></button></div>
+    <h2 class="zone">2030그린나래 교실 옆 공간</h2><div class="plan"><button type="button" class="spot photo" data-open="band"><span class="scene" aria-hidden="true"><img class="band" src="/photo/band.svg" alt=""></span><span class="name"><b>소원 팔찌<br>만들기</b>${OPEN}</span></button></div>`,
+  2: () => `<h2 class="zone">무한상상실</h2><div class="plan"><button type="button" class="spot" data-open="menu"><b>학생회 카페</b>${OPEN}<span class="more">메뉴 보기</span></button></div>
     <h2 class="zone">과학실</h2><div class="plan">${LABS.map(([room, sub, what]) => `<div class="spot lab"><small>${room}<br>(${sub})</small><b>${what.join('<br>')}</b></div>`).join('')}</div>`,
 };
-const menuSheet = () => openSheet(`<div class="cafe"><h2 id="sheet-title"><img src="/photo/menu.webp" width="1000" height="540" alt="학생회 카페 메뉴"></h2><p>학생회 카페 <span>2층 무한상상실</span></p>${MENU.map(([group, items]) => `<h3>${group}</h3><ul class="menu">${items.map(([name, price, more]) => `<li><b>${name}</b><span>${price}${more ? `<small>${more}</small>` : ''}</span></li>`).join('')}</ul>`).join('')}</div>`);
-const photoSheet = () => openSheet(`<h2 id="sheet-title">포토부스</h2><p>1층 2030그린나래 교실</p><div class="shot">${photoScene}</div><p>큰 트리와 선물상자 앞에서 사진을 찍어요!</p>`);
-const bandSheet = () => openSheet(`<h2 id="sheet-title">소원 팔찌 만들기</h2><p>1층 2030그린나래 교실 옆 공간</p><div class="shot"><img class="band" src="/photo/band.svg" alt="실을 꼬아 만든 소원 팔찌 세 개"></div><p>소원을 빌면서 팔찌를 묶어요. 팔찌가 저절로 끊어지면 소원이 이루어진대요!</p>`);
+const menuSheet = () => openSheet(`<div class="cafe"><h2 id="sheet-title"><img src="/photo/menu.webp" width="1000" height="540" alt="학생회 카페 메뉴"></h2><p>학생회 카페 <span>2층 무한상상실</span></p>${OPEN}${MENU.map(([group, items]) => `<h3>${group}</h3><ul class="menu">${items.map(([name, price, more]) => `<li><b>${name}</b><span>${price}${more ? `<small>${more}</small>` : ''}</span></li>`).join('')}</ul>`).join('')}</div>`);
+const photoSheet = () => openSheet(`<h2 id="sheet-title">포토부스</h2><p>1층 2030그린나래 교실</p>${OPEN}<div class="shot">${photoScene}</div><p>큰 트리와 선물상자 앞에서 사진을 찍어요!</p>`);
+const bandSheet = () => openSheet(`<h2 id="sheet-title">소원 팔찌 만들기</h2><p>1층 2030그린나래 교실 옆 공간</p>${OPEN}<div class="shot"><img class="band" src="/photo/band.svg" alt="실을 꼬아 만든 소원 팔찌 세 개"></div><p>소원을 빌면서 팔찌를 묶어요. 팔찌가 저절로 끊어지면 소원이 이루어진대요!</p>`);
 // 행운권 추첨까지 남은 스탬프. 기준 개수는 관리자 화면의 기본 설정에서 정한다
 const toRaffle = (n) => (S.goal > n ? `행운권 추첨까지 ${S.goal - n}개 남았어요` : '행운권 추첨 대상이에요');
 const cell = (cls, row, col, span) => `class="${cls}" style="grid-row:${row};grid-column:${col}/span ${span}"`;

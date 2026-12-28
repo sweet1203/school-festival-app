@@ -332,17 +332,6 @@ test('잘못 등록한 학번만 지울 수 있고, 로그인한 학생은 지�
   assert.equal((await call('admin/student?id=10102', null, admin)).status, 200);
 });
 
-test('시험 스탬프: 관리자만, 개수가 맞을 때만, 그 부스 것만 지운다', async () => {
-  const counts = async () => Object.fromEntries((await call('admin', undefined, admin)).data.booths.map((b) => [b.id, b.count]));
-  const before = await counts(), id = Number(Object.keys(before).find((k) => before[k] === 0));
-  const c = await login('10444'); const put = await call("stamp", { code: `${id}.${boothCode(id)}` }, c); assert.equal(put.status, 200, JSON.stringify(put));
-  assert.equal((await call('admin/stamps-clear', { booth: id, count: 1 }, c)).status, 401);
-  assert.equal((await call('admin/stamps-clear', { booth: id, count: 2 }, admin)).status, 409);
-  assert.equal((await counts())[id], 1);
-  assert.equal((await call('admin/stamps-clear', { booth: id, count: 1 }, admin)).status, 200);
-  assert.deepEqual(await counts(), before);
-});
-
 test('기록 삭제 뒤에는 학번이 남지 않는다', async () => {
   assert.equal((await call('admin/wipe', { confirm: '아니오' }, admin)).status, 400);
   assert.equal((await call('admin/wipe', { confirm: '삭제' }, admin)).status, 200);

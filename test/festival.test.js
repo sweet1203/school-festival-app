@@ -292,6 +292,16 @@ test('발표 차례: 적은 표부터 떨어지고, 동점은 갈라놓지 않�
   assert.deepEqual(of(0, 0).winners, []);
 });
 
+test('잘못 등록한 학번만 지울 수 있고, 로그인한 학생은 지울 수 없다', async () => {
+  await call('admin/students', { text: '77777' }, admin);
+  assert.equal((await call('admin/student-delete', { id: '77777' })).status, 401);
+  assert.equal((await call('admin/student-delete', { id: '77777' }, admin)).status, 200);
+  assert.equal((await call('admin/student?id=77777', null, admin)).status, 404);
+  await login('10102');
+  assert.equal((await call('admin/student-delete', { id: '10102' }, admin)).status, 409);
+  assert.equal((await call('admin/student?id=10102', null, admin)).status, 200);
+});
+
 test('기록 삭제 뒤에는 학번이 남지 않는다', async () => {
   assert.equal((await call('admin/wipe', { confirm: '아니오' }, admin)).status, 400);
   assert.equal((await call('admin/wipe', { confirm: '삭제' }, admin)).status, 200);

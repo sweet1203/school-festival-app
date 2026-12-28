@@ -30,7 +30,7 @@ function draw() {
     <div class="acts40">${D.acts.map((a) => { const won = D.winners.filter((w) => w.act === a.id && !w.absent).length; return `<div class="item ${a.id === Number(s.currentAct) ? 'on' : ''}"><div><b>${esc(a.num ? `${a.num}. ` : '')}${esc(a.title)}</b><small>${esc([a.part, a.start, a.team, a.kind === 'raffle' ? `${a.draws}명 추첨, ${won}명 뽑음` : ''].filter(Boolean).join(' / '))}</small></div>${a.kind === 'raffle' ? btn('raffle', '추첨 화면', `data-id="${a.id}"`, 'go') : ''}${a.id === Number(s.currentAct) ? '' : btn('current', '지금 순서', `data-id="${a.id}"`)}${btn('edit', '수정', `data-kind="act" data-id="${a.id}"`)}</div>${form('act', a.id)}`; }).join('')}</div>
     <p>${btn('edit', '순서 추가', 'data-kind="act" data-id="0"')}</p>${form('act', 0)}</section>
   <section><h2>학생 찾기</h2><form data-form="find" class="inline"><input id="find" name="id" inputmode="numeric" placeholder="학번" aria-label="학번" required><button class="btn">확인</button></form>
-    ${found ? `<div class="item"><div><b>${esc(found.id)} ${esc(found.nick ?? '(닉네임 없음)')}</b><small>비밀번호 ${found.pin} / 스탬프 ${found.count}개${found.locked ? ' / 비밀번호를 여러 번 틀려 잠김' : ''}</small></div>${found.locked ? btn('unlock', '잠금 풀기', `data-id="${found.id}"`, 'go') : ''}${found.nick ? btn('nick-clear', '닉네임 지우기', `data-id="${found.id}"`) : ''}${btn('reissue', '비밀번호 새로 발급', `data-id="${found.id}"`)}</div>` : ''}
+    ${found ? `<div class="item"><div><b>${esc(found.id)} ${esc(found.nick ?? '(닉네임 없음)')}</b><small>비밀번호 ${found.pin} / 스탬프 ${found.count}개${found.locked ? ' / 비밀번호를 여러 번 틀려 잠김' : ''}</small></div>${found.locked ? btn('unlock', '잠금 풀기', `data-id="${found.id}"`, 'go') : ''}${found.nick ? btn('nick-clear', '닉네임 지우기', `data-id="${found.id}"`) : ''}${btn('reissue', '비밀번호 새로 발급', `data-id="${found.id}"`)}${found.nick || found.count ? '' : btn('student-delete', '학번 지우기', `data-id="${found.id}"`)}</div>` : ''}
     <p>${btn('nicks', '닉네임 전체 보기')}</p></section>
   <section><h2>선생님 공통 아이디</h2><p>여러 선생님이 동시에 쓸 수 있습니다. 부스 현황과 공연 순서를 보고, 복면가왕에 휴대폰마다 라운드별로 한 번 투표해요. 스탬프는 찍을 수 없습니다.</p>
     <div class="item"><div><b>아이디 ${esc(D.teacher.id)} / 비밀번호 ${D.teacher.pin}</b><small>접속 주소 ${esc(location.origin)}/#teacher</small></div>${btn('teacher-reissue', '비밀번호 새로 발급')}</div>
@@ -120,6 +120,7 @@ main.addEventListener('click', async (e) => {
     if (act === 'logo-clear') { await api('admin/settings', { logo: '' }); await load(); return say('로고를 지웠어요.'); }
     if (act === 'current') await api('admin/settings', { currentAct: id });
     if (act === 'next') { const at = D.acts.findIndex((a) => a.id === Number(D.settings.currentAct)); if (at === D.acts.length - 1) return say('마지막 순서예요.'); await api('admin/settings', { currentAct: D.acts[at + 1].id }); }
+    if (act === 'student-delete') { if (!confirm(`학번 ${id} 등록을 지울까요?`)) return; await api('admin/student-delete', { id }); found = null; }
     if (['reissue', 'unlock', 'nick-clear'].includes(act)) {
       await api(`admin/${act}`, { id });
       if (b.dataset.list) { b.closest('.item').remove(); return say('닉네임을 지웠어요.'); }

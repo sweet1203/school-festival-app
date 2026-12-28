@@ -54,6 +54,9 @@ test('복면가왕 대진표는 복면가왕 차례가 되거나 투표가 열�
   const { acts, rounds } = (await call('admin', null, admin)).data;
   await call('admin/settings', { currentAct: acts[0].id }, admin); await settle(); assert.equal(await seen(), 0);
   await call('admin/settings', { currentAct: acts[1].id }, admin); await settle(); assert.equal(await seen(), rounds.length);
+  await call('admin/settings', { currentAct: 0 }, admin); await settle(); assert.equal(await seen(), 0);
+  assert.equal((await call('admin/stage-start', {}, student)).status, 401); await settle(); assert.equal(await seen(), 0);
+  assert.equal((await call('admin/stage-start', {}, admin)).status, 200); await settle(); assert.equal(await seen(), rounds.length, '무대를 시작하면 대진표가 보인다');
   await call('admin/settings', { currentAct: 0 }, admin); for (const x of acts) await call('admin/act-delete', { id: x.id }, admin);
   await settle(); assert.equal(await seen(), 0);
   assert.ok((await call('admin/stage', null, admin)).data.rounds.length); // 무대 화면에는 미리 보인다
@@ -212,6 +215,21 @@ test('학교 로고: 관리자만 올리고, 그림 형식만 받고, 누구나 
   assert.deepEqual(Object.keys((await call('hello')).data), ['title']); // 로그인 화면 첫 요청은 가볍게 그대로
   assert.equal((await call('admin/settings', { logo: '' }, admin)).status, 200);
   assert.equal((await call('logo')).data.logo, '');
+});
+
+test('다음 라운드: 이긴 가면이 2라운드와 결승에 들어가고, 동점이면 비워 둔다', async () => {
+  const get = async () => (await call('admin', null, admin)).data.rounds, old = await get(), voter = await login('10152'), voter2 = await login('10153');
+  for (const r of old) await call('admin/round-delete', { id: r.id }, admin);
+  for (const [title, candidates] of [['1', '가\n나'], ['2', '다\n라'], ['3', '마\n바'], ['4', ''], ['5', '']]) await call('admin/round', { title, candidates }, admin);
+  const play = async (i, picks) => { const r = (await get())[i]; await call('admin/round-status', { id: r.id, status: 'open' }, admin); await settle(); for (const [who, k] of picks) assert.equal((await call('vote', { round: r.id, candidate: r.candidates[k].id }, who)).status, 200); await call('admin/round-status', { id: r.id, status: 'closed' }, admin); };
+  const names = async (i) => (await get())[i].candidates.map((c) => c.name).join();
+  assert.equal((await call('admin/stage-fill', {}, voter)).status, 401);
+  await play(0, [[voter, 1]]); await call('admin/stage-fill', {}, admin); assert.equal(await names(3), '');
+  await play(1, [[voter, 0]]); await play(2, [[voter, 0], [voter2, 1]]); await call('admin/stage-fill', {}, admin); assert.equal(await names(3), '나,다');
+  await play(3, [[voter, 1]]); await call('admin/stage-fill', {}, admin); assert.equal(await names(4), '', '셋째 대결이 동점이면 결승은 비워 둔다');
+  const last = (await get())[4]; await call('admin/stage-round', { id: last.id }, admin); await settle();
+  assert.equal((await call('state', null, voter)).data.stage, last.id);
+  for (const r of await get()) await call('admin/round-delete', { id: r.id }, admin);
 });
 
 test('무대 화면: 관리자만 보고, 득표수는 마감한 뒤에만 받는다', async () => {

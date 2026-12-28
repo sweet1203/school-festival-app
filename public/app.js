@@ -135,12 +135,12 @@ function stage() {
 
 function vote() {
   const offset = faceNo(S.rounds);
-  const order = { open: 0, closed: 1, ready: 2 };
+  const order = { open: 0, closed: 2, ready: 3 }, place = (r) => (r.id === S.stage && r.status === 'ready' ? 1 : order[r.status]); // 무대에서 노래하는 대결을 위로
   return `<section class="panel"><h1>복면가왕</h1><p>${me.teacher ? '이 휴대폰으로 라운드마다 한 표씩. 투표하면 바꿀 수 없어요.' : '한 사람이 한 표씩. 투표하면 바꿀 수 없어요.'}</p></section>
-  ${[...S.rounds].sort((a, b) => order[a.status] - order[b.status] || a.id - b.id).map((r) => {
+  ${[...S.rounds].sort((a, b) => place(a) - place(b) || a.id - b.id).map((r) => {
     const voted = me?.voted.includes(r.id), total = r.candidates.reduce((n, c) => n + (c.votes ?? 0), 0), top = Math.max(...r.candidates.map((c) => c.votes ?? 0), 0);
     const tie = r.candidates.filter((c) => c.votes === top).length > 1;
-    const status = r.revealed ? `${total}명 투표` : r.status === 'open' ? (voted ? '투표 완료' : '투표 중') : r.status === 'closed' ? '마감, 결과 집계 중' : '시작 전';
+    const status = r.revealed ? `${total}명 투표` : r.status === 'open' ? (voted ? '투표 완료' : '투표 중') : r.status === 'closed' ? '마감, 결과 집계 중' : r.id === S.stage && r.candidates.length ? '지금 무대' : '시작 전';
     return `<article class="round ${r.status}${r.revealed ? ' shown' : ''}"><header><h2>${esc(r.title)}</h2><em>${status}</em></header>
       ${r.candidates.length ? `<div class="duel">${r.candidates.map((c, i) => `<div class="singer${r.revealed && total && c.votes === top ? ' win' : ''}">${mask(offset.get(r.id) + i)}<b>${esc(c.name)}</b><p>${esc(c.note)}</p>
         ${r.revealed ? `<div class="bar"><i style="width:${total ? c.votes / total * 100 : 0}%"></i></div><strong>${c.votes}표${total && c.votes === top ? (tie ? ', 동점' : ', 승리') : ''}</strong>`

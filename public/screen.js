@@ -2,7 +2,7 @@
 // 우승 장면에 들어가는 순간 결과를 공개해서 학생 휴대폰이 무대보다 먼저 알려 주지 않는다.
 import { $, api, esc, qrSvg, mask, faceNo, announce, FACES } from './common.js';
 const body = document.body, cast = $('#cast');
-let D = null, cur = null, manual = 0, show = null, scene = '', built = '', demo = false, live = false, timer = 0, lastGo = 0, seenTurnout = 0;
+let D = null, cur = null, manual = 0, show = null, scene = '', built = '', demo = false, live = false, timer = 0, lastGo = 0, seenTurnout = 0, told = false, toldRound = 0, busy = false;
 const shown = new Set(); // 이 화면에서 우승까지 발표한 라운드
 
 /* ── 소리: 파일 없이 브라우저가 만든다 ── */
@@ -136,15 +136,25 @@ async function publish() { // 인터넷이 잠깐 끊겨도 다음 확인 때 �
   try { await api('admin/round-reveal', { id: r.id }); r.revealed = true; tools(); } catch { tools('학생 휴대폰에 아직 공개하지 못했어요. 다시 시도합니다.'); }
 }
 
+/* 대기 중인 라운드로 넘어가면 투표를 시작하기 전에도 학생 화면에 그 대결을 띄운다 */
+async function tell() {
+  const r = round(); if (demo || r?.status !== 'ready' || toldRound === r.id) return;
+  await api('admin/stage-round', { id: r.id }); toldRound = r.id;
+}
+
 /* ── 진행 ── */
-function next() {
-  if (!live || performance.now() - lastGo < 700) return; lastGo = performance.now();
+async function next() {
+  if (!live || busy || performance.now() - lastGo < 700) return; lastGo = performance.now();
   if (body.classList.contains('photo')) return photo(false); // 띄워 둔 사진부터 내린다
   const r = round(); if (r?.status !== 'closed' || !show) return;
   if (show.at < show.steps.length - 1) { show.at++; act(r); return tools(); }
   if (demo) advance();
+  else if (D.rounds.some((x) => !x.candidates.length)) {
+    busy = true;
+    try { await api('admin/stage-fill', {}); D = await api('admin/stage'); } catch { return tools('연결이 끊겼어요. 다시 눌러 주세요.'); } finally { busy = false; }
+  }
   shown.add(r.id); manual = 0; cur = null; show = null; const c = choose(D.rounds); // 다음 라운드 대기 화면으로
-  if (c && c.id !== r.id && c.status === 'ready') { cur = c.id; render(); } else { cur = r.id; show = { id: r.id, ...announce(r.candidates), steps: ['win'], at: 0 }; tools(D.rounds.some((x) => !x.candidates.length) ? '관리자 화면에서 다음 라운드 참가자를 넣은 뒤 다시 눌러 주세요.' : '마지막 라운드예요.'); }
+  if (c && c.id !== r.id && c.status === 'ready') { cur = c.id; render(); tell().catch(() => {}); } else { cur = r.id; show = { id: r.id, ...announce(r.candidates), steps: ['win'], at: 0 }; tools(D.rounds.some((x) => !x.candidates.length) ? '동점이라 다음 라운드가 비어 있어요. 관리자 화면에서 참가자를 넣은 뒤 다시 눌러 주세요.' : '마지막 라운드예요.'); }
 }
 function back() { const r = round(); if (!live || !show || show.at < 1 || ['win', 'none'].includes(show.steps[show.at])) return; show.at--; act(r); tools(); }
 const label = (s) => (s === 'count' ? '개표' : s === 'duel' ? '마지막 대결' : s === 'win' ? '우승 발표' : s === 'none' ? '결과' : '탈락 발표');
@@ -164,7 +174,7 @@ async function status(value) {
 async function poll() {
   clearTimeout(timer);
   if (demo) { const r = round(); if (r?.status === 'open' && r.turnout < 480) r.turnout += Math.floor(Math.random() * 45); render(); } else {
-    try { D = await api('admin/stage'); cur = choose(D.rounds)?.id ?? null; render(); if (scene === 'win') publish(); } catch (e) { if (e.status === 401) return ask(); tools('연결이 끊겼어요. 자동으로 다시 연결합니다.'); }
+    try { if (!told) { await api('admin/stage-start', {}); told = true; } D = await api('admin/stage'); cur = choose(D.rounds)?.id ?? null; render(); if (scene === 'win') publish(); await tell(); } catch (e) { if (e.status === 401) return ask(); tools('연결이 끊겼어요. 자동으로 다시 연결합니다.'); }
   }
   timer = setTimeout(poll, 2000);
 }

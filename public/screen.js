@@ -72,17 +72,19 @@ function build(r) {
 /* ── 장면 ── */
 let beat = 0;
 const say = (head, line = '') => { if ($('#head').textContent !== head) { const h = $('#head'), n = h.cloneNode(false); n.textContent = head; n.style.setProperty('--k', Math.min(1, 16 / head.length)); h.replaceWith(n); } $('#line').textContent = line; };
+const photo = (on) => { body.classList.toggle('photo', on); $('#photo').textContent = on ? '사진 내리기' : '사진 띄우기'; $('#photo').setAttribute('aria-pressed', on); };
 function enter(name) {
   if (scene === name) return false;
+  photo(false);
   scene = body.dataset.scene = name; clearTimeout(beat); roll(false); confetti(false);
   for (const x of cast.children) { x.classList.remove('lit', 'now', 'champ'); if (!['out', 'duel', 'win'].includes(name)) x.classList.remove('out'); if (name !== 'duel') $('.col', x).style.height = '0'; }
   return true;
 }
 function render(sound = true) {
   const r = round(); $('#fest').textContent = D?.title ?? ''; build(r);
-  if (!r) { enter('idle'); say('복면가왕', '아직 준비된 라운드가 없어요'); return tools(); }
+  if (!r) { enter('song'); say('복면가왕', '아직 준비된 라운드가 없어요'); return tools(); }
   if (r.status !== 'closed') show = null;
-  if (r.status === 'ready') { enter('idle'); say(r.title, '곧 투표를 시작합니다'); return tools(); }
+  if (r.status === 'ready') { enter('song'); say(r.title, '곧 투표를 시작합니다'); return tools(); }
   if (r.status === 'open') { if (enter('open')) { seenTurnout = 0; if (sound) sfx.open(); } say(r.title, '지금 투표하세요!'); count(r.turnout); return tools(); }
   if (show?.id !== r.id) { // 막 마감됐거나, 마감된 라운드를 골랐다
     const a = announce(r.candidates); show = { id: r.id, ...a, steps: a.winners.length ? ['count', ...a.out, 'duel', 'win'] : ['count', 'none'], at: 0 };
@@ -137,10 +139,11 @@ async function publish() { // 인터넷이 잠깐 끊겨도 다음 확인 때 �
 /* ── 진행 ── */
 function next() {
   if (!live || performance.now() - lastGo < 700) return; lastGo = performance.now();
+  if (body.classList.contains('photo')) return photo(false); // 띄워 둔 사진부터 내린다
   const r = round(); if (r?.status !== 'closed' || !show) return;
   if (show.at < show.steps.length - 1) { show.at++; act(r); return tools(); }
   shown.add(r.id); manual = 0; cur = null; show = null; const c = choose(D.rounds); // 다음 라운드 대기 화면으로
-  if (c && c.id !== r.id && c.status === 'ready') { cur = c.id; render(); } else { cur = r.id; show = { id: r.id, ...announce(r.candidates), steps: ['win'], at: 0 }; tools('마지막 라운드예요.'); }
+  if (c && c.id !== r.id && c.status === 'ready') { cur = c.id; render(); } else { cur = r.id; show = { id: r.id, ...announce(r.candidates), steps: ['win'], at: 0 }; tools(D.rounds.some((x) => !x.candidates.length) ? '관리자 화면에서 다음 라운드 참가자를 넣은 뒤 다시 눌러 주세요.' : '마지막 라운드예요.'); }
 }
 function back() { const r = round(); if (!live || !show || show.at < 1 || ['win', 'none'].includes(show.steps[show.at])) return; show.at--; act(r); tools(); }
 const label = (s) => (s === 'count' ? '개표' : s === 'duel' ? '마지막 대결' : s === 'win' ? '우승 발표' : s === 'none' ? '결과' : '탈락 발표');
@@ -150,7 +153,7 @@ function tools(note = '') {
   $('#hint').textContent = note || (r?.status === 'closed' && more && show.steps[show.at + 1] === 'win' ? '누르면 학생 휴대폰에도 공개됩니다' : '');
   const list = (D?.rounds ?? []).filter((x) => x.candidates.length), html = list.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join('');
   const pick = $('#pick'); if (pick.dataset.html !== html) { pick.innerHTML = html; pick.dataset.html = html; } if (r) pick.value = r.id;
-  pick.disabled = r?.status === 'open';
+  pick.disabled = r?.status === 'open'; $('#photo').hidden = scene === 'song'; // 노래하는 동안에는 이미 떠 있다
 }
 async function status(value) {
   const r = round(); if (value === 'closed' && !confirm('투표를 마감할까요?')) return;
@@ -183,6 +186,7 @@ $('#try').addEventListener('click', () => { rehearse(); begin(); });
 $('#go').addEventListener('click', () => { const s = round()?.status; if (s === 'ready') status('open'); else if (s === 'open') status('closed'); else next(); });
 $('#pick').addEventListener('change', (e) => { manual = cur = Number(e.target.value); show = null; scene = ''; render(false); e.target.blur(); });
 $('#sound').addEventListener('click', (e) => { muted = !muted; if (out) out.gain.value = muted ? 0 : 0.5; e.target.textContent = muted ? '소리 꺼짐' : '소리 켜짐'; e.target.setAttribute('aria-pressed', !muted); });
+$('#photo').addEventListener('click', () => photo(!body.classList.contains('photo')));
 $('#full').addEventListener('click', () => full(!document.fullscreenElement));
 $('#quit').addEventListener('click', () => location.reload());
 $('#bar').addEventListener('click', () => document.activeElement?.tagName === 'BUTTON' && document.activeElement.blur());

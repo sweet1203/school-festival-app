@@ -66,12 +66,12 @@ function schedule() {
 
 const KIND = { act: '공연 중', vote: '진행 중' };
 function home() {
-  const n = me.stamps.length, left = S.booths.length - n, at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.paused ? null : S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
+  const n = me.stamps.length, at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.paused ? null : S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
   const done = open && me.voted.includes(open.id);
   const people = S.booths.reduce((sum, b) => sum + b.count, 0), calm = CROWD.map((_, i) => S.booths.filter((b) => b.crowd === i).length);
   return `${schedule()}${me.teacher ? `<section class="panel"><h1>지금 부스 현황</h1>
     <a class="card now" href="#booth"><span class="count"><b>${people}</b>명 누적 참여 <span>부스 ${S.booths.length}곳</span></span><span class="calm">${CROWD.map((t, i) => `<em class="crowd c${i}">${t} ${calm[i]}곳</em>`).join('')}</span></a></section>` : `<section class="panel">
-    <h1>${!n ? '부스를 돌며 스탬프를 모아 보세요' : left > 0 ? `스탬프 ${n}개를 모았어요` : '모든 부스를 다녀왔어요'}</h1>
+    <h1>${toRaffle(n)}</h1>
     <div class="card"><div class="slots">${S.booths.map((b, i) => `<button type="button" data-booth="${b.id}" class="slot" aria-label="${esc(b.name)}, ${has(b.id) ? '참여함' : '아직 안 함'}">${has(b.id) ? seal(b, i) : `<i>${label(b.name)}</i>`}</button>`).join('')}</div>
     <p class="count"><b>${n}</b> / ${S.booths.length}개</p></div>
   </section>`}
@@ -102,6 +102,8 @@ const PLACES = {
 const menuSheet = () => openSheet(`<div class="cafe"><h2 id="sheet-title"><img src="/photo/menu.webp" width="1000" height="540" alt="학생회 카페 메뉴"></h2><p>학생회 카페 <span>2층 무한상상실</span></p>${MENU.map(([group, items]) => `<h3>${group}</h3><ul class="menu">${items.map(([name, price, more]) => `<li><b>${name}</b><span>${price}${more ? `<small>${more}</small>` : ''}</span></li>`).join('')}</ul>`).join('')}</div>`);
 const photoSheet = () => openSheet(`<h2 id="sheet-title">포토부스</h2><p>1층 2030그린나래 교실</p><div class="shot">${photoScene}</div><p>큰 트리와 선물상자 앞에서 사진을 찍어요!</p>`);
 const bandSheet = () => openSheet(`<h2 id="sheet-title">소원 팔찌 만들기</h2><p>1층 2030그린나래 교실 옆 공간</p><div class="shot"><img class="band" src="/photo/band.svg" alt="실을 꼬아 만든 소원 팔찌 세 개"></div><p>소원을 빌면서 팔찌를 묶어요. 팔찌가 저절로 끊어지면 소원이 이루어진대요!</p>`);
+// 행운권 추첨까지 남은 스탬프. 기준 개수는 관리자 화면의 기본 설정에서 정한다
+const toRaffle = (n) => (S.goal > n ? `행운권 추첨까지 ${S.goal - n}개 남았어요` : '행운권 추첨 대상이에요');
 const cell = (cls, row, col, span) => `class="${cls}" style="grid-row:${row};grid-column:${col}/span ${span}"`;
 function booth() {
   const show = (b) => filter === 'all' || (filter === 'done') === !!has(b.id);
@@ -226,7 +228,7 @@ async function stamp(code) {
     me = out.me;
     if (out.added) b.count = (b.count ?? 0) + 1;
     draw();
-    openSheet(`<div class="stamped">${seal(b, b.id, `big${out.added ? ' press' : ''}`)}<h2 id="sheet-title">${esc(b.name)}</h2><p>${out.added ? `지금까지 스탬프 ${me.stamps.length}개를 모았어요.` : '이미 스탬프를 받은 부스예요.'}</p><button type="button" class="btn wide" data-close>확인</button></div>`);
+    openSheet(`<div class="stamped">${seal(b, b.id, `big${out.added ? ' press' : ''}`)}<h2 id="sheet-title">${esc(b.name)}</h2><p>${out.added ? `스탬프 ${me.stamps.length}개. ${toRaffle(me.stamps.length)}.` : '이미 스탬프를 받은 부스예요.'}</p><button type="button" class="btn wide" data-close>확인</button></div>`);
   } catch (e) {
     if (e.status === 401) { pending = code; signedOut(); } else if ($('.error', sheet) && sheet.open) errorIn(e.message);
     else openSheet(`<h2 id="sheet-title">스탬프를 받지 못했어요</h2><p>${esc(e.message)}</p><button type="button" class="btn wide" data-open="scan">다시 하기</button>`);

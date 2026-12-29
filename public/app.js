@@ -42,7 +42,7 @@ const nickForm = () => `<form id="nick" class="card"><label for="nnick">닉네�
 // 축제 일정. 시간은 한국 시간이고, '지금' 표시는 축제 날에만 나온다. 축제가 지나면 카드를 숨긴다.
 const DAY = '2026-12-29';
 const SCHEDULE = [
-  ['08:40', '12:00', '부스 체험', '부스 탭을 참고해요!<br>카페, 포토부스, 소원 팔찌는 9시 10분부터!'],
+  ['08:40', '12:00', '부스 체험', '부스 탭을 참고해요!<br>카페, 소원 팔찌, 트리 포토부스는 10시에 다시 시작!'],
   ['12:00', '13:00', '점심시간', '밥 먹고 13시까지 강당으로!!'],
   ['13:00', '', '축제 공연', '나를 뽐낼 시간!'],
 ];
@@ -93,7 +93,7 @@ const MENU = [
 const LABS = [['과학1실', '물리실', ['AR 사격', '모션스포츠']], ['과학2실', '화학실', ['직업<wbr>전문학교 부스']], ['과학3실', '생명과학실', ['직업<wbr>전문학교 부스']]];
 const STAR = '<svg viewBox="-12 -12 24 24"><path d="M0-10Q1.600-1.600 10 0 1.600 1.600 0 10-1.600 1.600-10 0-1.600-1.600 0-10z" fill="#ffd84a" stroke="#14264f" stroke-width="1.500" stroke-linejoin="round"/></svg>';
 const photoScene = `<span class="scene" aria-hidden="true"><img class="tree" src="/photo/tree.webp" alt=""><img class="snap a" src="/photo/cam1.webp" alt=""><img class="snap b" src="/photo/cam2.webp" alt="">${[[17.4, 29.6, 2.7, 0], [33.9, 14.6, 2.1, -0.7], [52.5, 26.2, 2.4, -1.3], [64, 46.8, 2, -0.4]].map(([x, y, w, d]) => `<i style="left:${x}%;top:${y}%;width:${w}%;animation-delay:${d}s">${STAR}</i>`).join('')}</span>`;
-const OPEN = '<span class="from">9시 10분부터</span>'; // 카페, 포토부스, 소원 팔찌가 여는 시간
+const OPEN = '<span class="from">10시에 다시 시작</span>'; // 카페, 포토부스(트리), 소원 팔찌 안내
 const PLACES = {
   1: () => `<h2 class="zone">2030그린나래 교실</h2><div class="plan"><button type="button" class="spot photo" data-open="photo">${photoScene}<span class="name"><small>2030그린나래</small><b>포토부스</b>${OPEN}</span></button></div>
     <h2 class="zone">2030그린나래 교실 옆 공간</h2><div class="plan"><button type="button" class="spot photo" data-open="band"><span class="scene" aria-hidden="true"><img class="band" src="/photo/band.svg" alt=""></span><span class="name"><b>소원 팔찌<br>만들기</b>${OPEN}</span></button></div>`,

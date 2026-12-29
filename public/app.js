@@ -64,12 +64,22 @@ function schedule() {
     <ol>${SCHEDULE.map(([from, to, name, note], i) => `<li${i === at ? ' aria-current="time"' : ''}><span class="when">${from}<br>${to ? `~ ${to}` : '부터'}</span><span><b>${name}</b>${note}${['<button type="button" data-open="times">타임 시간표 보기</button>', '<button type="button" data-open="lunch">급식 보기</button>'][i] ?? ''}</span>${i === at ? '<em>지금</em>' : ''}</li>`).join('')}</ol></section>`;
 }
 
+// 홈 맨 위의 큰 홍보. 부스 체험이 끝나면(12시) 저절로 사라진다
+function promo() {
+  const [day, hm] = clock();
+  if (day > DAY || (day === DAY && hm >= SCHEDULE[0][1])) return '';
+  const ad = (key, art, name, line, place) => `<button type="button" class="ad ${key}" data-open="${key}"><span class="shot">${art}</span><span class="say"><strong>${name}</strong><span>${line}</span><em>${place}</em></span></button>`;
+  return `<section class="panel promo"><h2>사진 찍고, 소원 빌고!</h2>
+    ${ad('photo', photoScene, '트리 포토부스', '큰 트리 앞에서 인생샷 남겨요!', '1층 2030그린나래 교실')}
+    ${ad('band', '<img class="band" src="/photo/band.svg" alt="">', '소원 실팔찌 만들기', '팔찌가 끊어지면 소원이 이루어진대요!', '1층 2030그린나래 교실 옆 공간')}</section>`;
+}
+
 const KIND = { act: '공연 중', vote: '진행 중' };
 function home() {
   const n = me.stamps.length, at = S.acts.findIndex((a) => a.id === S.currentAct), act = S.paused ? null : S.acts[at], next = S.acts[at + 1], open = S.rounds.find((x) => x.status === 'open');
   const done = open && me.voted.includes(open.id);
   const people = S.booths.reduce((sum, b) => sum + b.count, 0), calm = CROWD.map((_, i) => S.booths.filter((b) => b.crowd === i).length);
-  return `${schedule()}${me.teacher ? `<section class="panel"><h1>지금 부스 현황</h1>
+  return `${promo()}${schedule()}${me.teacher ? `<section class="panel"><h1>지금 부스 현황</h1>
     <a class="card now" href="#booth"><span class="count"><b>${people}</b>명 누적 참여 <span>부스 ${S.booths.length}곳</span></span><span class="calm">${CROWD.map((t, i) => `<em class="crowd c${i}">${t} ${calm[i]}곳</em>`).join('')}</span></a></section>` : `<section class="panel">
     <h1>${toRaffle(n)}</h1>
     <div class="card"><div class="slots">${S.booths.map((b, i) => `<button type="button" data-booth="${b.id}" class="slot" aria-label="${esc(b.name)}, ${has(b.id) ? '참여함' : '아직 안 함'}">${has(b.id) ? seal(b, i) : `<i>${label(b.name)}</i>`}</button>`).join('')}</div>
